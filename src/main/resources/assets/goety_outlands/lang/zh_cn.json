@@ -7,6 +7,7 @@
   "entity.goety_outlands.illager_necromancer_servant": "灾厄死灵法师仆从",
   "entity.goety_outlands.archmage_necromancer_servant": "至高巫师死灵法师仆从",
   "entity.goety_outlands.runic_blackguard_servant": "秘法暗卫",
+  "entity.goety_outlands.runic_vanguard_servant": "秘法先锋",
   "entity.goety_outlands.wilden_hunter_servant": "荒野猎手仆从",
   "entity.goety_outlands.wilden_stalker_servant": "荒野伏击者仆从",
   "entity.goety_outlands.wilden_guardian_servant": "荒野守卫者仆从",
@@ -19,7 +20,7 @@
   "item.goety_outlands.spellweaver_circlet": "执印之冠",
   "item.goety_outlands.spellweaver_robe.info": "允许魔法学派仆从使用主人的灵魂能量治愈自身",
   "item.goety_outlands.spellweaver_circlet.info": "魔法学派仆从能够永续存在",
-  "item.goety_outlands.spellweaver_circlet.cast": "减半魔法学派法术的释法时间。" ,
+  "item.goety_outlands.spellweaver_circlet.cast": "减半魔法学派法术的释法时间。",
   "item.goety_outlands.illager_necromancer_servant_spawn_egg": "灾厄死灵法师仆从刷怪蛋",
   "item.goety_outlands.archmage_necromancer_servant_spawn_egg": "至高巫师死灵法师仆从刷怪蛋",
   "item.goety_outlands.wilden_hunter_servant_spawn_egg": "荒野猎手仆从刷怪蛋",
@@ -30,9 +31,12 @@
   "item.goety_outlands.wilden_stalker_focus": "荒野伏击聚晶",
   "item.goety_outlands.wilden_guardian_focus": "荒野守卫聚晶",
 
-  "item.goety_outlands.wilden_hunt_focus.info": "召唤1～2名荒野猎手；织咒法杖每次召唤4名，最多持有8名。潜行施法召回猎手。",
-  "item.goety_outlands.wilden_stalker_focus.info": "召唤1～2名荒野伏击者；织咒法杖每次召唤4名，最多持有12名。潜行施法召回伏击者。",
-  "item.goety_outlands.wilden_guardian_focus.info": "召唤1～2名荒野守卫者；织咒法杖每次召唤2名，最多持有8名。潜行施法召回守卫者。",
+  "item.goety_outlands.wilden_hunt_focus.info": "召唤荒野猎手仆从，潜行施法会把仆从传送到施法者的位置。",
+  "item.goety_outlands.wilden_stalker_focus.info": "召唤荒野伏击者仆从，潜行施法会把仆从传送到施法者的位置。",
+  "item.goety_outlands.wilden_guardian_focus.info": "召唤荒野守卫者仆从，潜行施法会把仆从传送到施法者的位置。",
+
+  "info.goety_outlands.archmage_essence_absorbed": "巫师已吸收%s，对应元素调谐已永久解锁。",
+  "info.goety_outlands.archmage_essence_known": "巫师已吸收过%s，无需再次给予。",
 
   "config.goety_outlands.necromancers": "外域：死灵法师仆从配置",
   "config.goety_outlands.necromancers.illager": "灾厄死灵法师",

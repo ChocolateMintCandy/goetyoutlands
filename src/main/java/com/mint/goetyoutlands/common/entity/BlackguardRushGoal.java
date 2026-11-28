@@ -9,9 +9,9 @@ import net.minecraft.world.level.pathfinder.Path;
 import java.util.EnumSet;
 
 final class BlackguardRushGoal extends Goal {
-    static final int COOLDOWN = 160;
-    private static final int DURATION = 20;
-    private static final double SPEED = 1.6D;
+    static final int COOLDOWN = 100;
+    private static final int DURATION = 60;
+    private static final double SPEED = 2.0D;
     private final RunicBlackguardServant mob;
     private Path path;
     private int targetId, ticks;
@@ -32,8 +32,7 @@ final class BlackguardRushGoal extends Goal {
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
         if (!mob.rushReady() || !mob.onGround() || mob.isMeleeAttacking() || target == null) return false;
-        double distance = mob.distanceToSqr(target);
-        if (distance < 25 || distance > 81 || !eligible(target) || mob.level().getGameTime() < nextPathCheck) return false;
+        if (!eligible(target) || mob.level().getGameTime() < nextPathCheck) return false;
         nextPathCheck = mob.level().getGameTime() + 10;
         path = mob.getNavigation().createPath(target, 0);
         return path != null && path.canReach();

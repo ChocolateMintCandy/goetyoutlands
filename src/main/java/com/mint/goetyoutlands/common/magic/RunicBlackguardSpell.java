@@ -1,5 +1,6 @@
 package com.mint.goetyoutlands.common.magic;
 
+import com.Polarice3.Goety.api.entities.IOwned;
 import com.Polarice3.Goety.api.items.magic.IFocus;
 import com.Polarice3.Goety.api.magic.ISpell;
 import com.Polarice3.Goety.common.enchantments.ModEnchantments;
@@ -14,6 +15,7 @@ import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.Register.ModItems;
 import com.mint.goetyoutlands.common.entity.RunicBlackguardServant;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
@@ -36,27 +38,41 @@ public final class RunicBlackguardSpell extends BlackguardSpell {
         commonResult(level, caster);
         if (isShifting(caster)) return;
 
+        // Match Goety's loaded, directly owned summon count so ordinary and runic guards share the cap.
+        int count = 0;
+        for (Entity entity : level.getAllEntities()) {
+            if (entity instanceof LivingEntity living && entity instanceof IOwned owned
+                    && summonPredicate().test(living) && owned.getTrueOwner() == caster && living.isAlive()) {
+                count++;
+            }
+        }
+        int remaining = summonLimit() - count;
+        if (remaining <= 0) return;
+        int amount = Math.min(remaining, 1 + level.random.nextInt(3));
+
         int potency = stats.getPotency();
         int duration = stats.getDuration();
         if (WandUtil.enchantedFocus(caster)) {
             potency += WandUtil.getPotencyLevel(caster);
             duration += WandUtil.getLevels(ModEnchantments.DURATION.get(), caster) + 1;
         }
-        RunicBlackguardServant guard = ModEntities.RUNIC_BLACKGUARD_SERVANT.get().create(level);
-        if (guard == null) return;
-        guard.setTrueOwner(caster);
-        guard.moveTo(BlockFinder.SummonRadius(caster.blockPosition(), guard, level), 0.0F, 0.0F);
-        MobUtil.moveDownToGround(guard);
-        guard.setPersistenceRequired();
-        guard.setLimitedLife(MobUtil.getSummonLifespan(level) * duration);
-        buffSummon(caster, guard, potency);
-        guard.finalizeSpawn(level, level.getCurrentDifficultyAt(caster.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
-        SummonSap(caster, guard);
-        setTarget(caster, guard);
-        if (level.addFreshEntity(guard)) {
-            uponSummon(level, caster, staff, guard);
+        for (int i = 0; i < amount; i++) {
+            RunicBlackguardServant guard = ModEntities.RUNIC_BLACKGUARD_SERVANT.get().create(level);
+            if (guard == null) return;
+            guard.setTrueOwner(caster);
+            guard.moveTo(BlockFinder.SummonRadius(caster.blockPosition(), guard, level), 0.0F, 0.0F);
+            MobUtil.moveDownToGround(guard);
+            guard.setPersistenceRequired();
+            guard.setLimitedLife(MobUtil.getSummonLifespan(level) * duration);
+            buffSummon(caster, guard, potency);
+            guard.finalizeSpawn(level, level.getCurrentDifficultyAt(caster.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+            SummonSap(caster, guard);
+            setTarget(caster, guard);
+            if (level.addFreshEntity(guard)) {
+                uponSummon(level, caster, staff, guard);
+            }
+            summonAdvancement(caster, guard);
         }
-        summonAdvancement(caster, guard);
         SummonDown(caster);
         playSound(level, caster, ModSounds.VANGUARD_SUMMON.get());
     }

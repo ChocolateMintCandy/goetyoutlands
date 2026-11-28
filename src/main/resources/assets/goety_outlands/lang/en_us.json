@@ -7,6 +7,7 @@
   "entity.goety_outlands.illager_necromancer_servant": "Illager Necromancer Servant",
   "entity.goety_outlands.archmage_necromancer_servant": "Archmage Necromancer Servant",
   "entity.goety_outlands.runic_blackguard_servant": "Arcane Blackguard",
+  "entity.goety_outlands.runic_vanguard_servant": "Arcane Vanguard",
   "entity.goety_outlands.wilden_hunter_servant": "Wilden Hunter Servant",
   "entity.goety_outlands.wilden_stalker_servant": "Wilden Stalker Servant",
   "entity.goety_outlands.wilden_guardian_servant": "Wilden Defender Servant",
@@ -31,6 +32,9 @@
   "item.goety_outlands.wilden_hunt_focus.info": "Summons 1–2 Wilden Hunters, or 4 with the Spellweaver’s Staff (limit: 8). Cast while crouching to recall your hunters.",
   "item.goety_outlands.wilden_stalker_focus.info": "Summons 1–2 Wilden Stalkers, or 4 with the Spellweaver’s Staff (limit: 12). Cast while crouching to recall your stalkers.",
   "item.goety_outlands.wilden_guardian_focus.info": "Summons 1–2 Wilden Defenders, or 2 with the Spellweaver’s Staff (limit: 8). Cast while crouching to recall your defenders.",
+
+  "info.goety_outlands.archmage_essence_absorbed": "The archmage has absorbed %s, permanently unlocking its elemental attunement.",
+  "info.goety_outlands.archmage_essence_known": "The archmage has already absorbed %s; no more is needed.",
 
   "config.goety_outlands.necromancers": "Outlands: Necromancer Servant Settings",
   "config.goety_outlands.necromancers.illager": "Illager",

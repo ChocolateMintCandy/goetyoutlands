@@ -6,8 +6,10 @@ import com.Polarice3.Goety.api.magic.SpellType;
 import com.Polarice3.Goety.common.items.ModItems;
 import com.Polarice3.Goety.common.items.magic.DarkStaff;
 import com.Polarice3.Goety.common.magic.spells.necromancy.BlackguardSpell;
+import com.Polarice3.Goety.common.magic.spells.necromancy.VanguardSpell;
 import com.mint.goetyoutlands.client.renderer.SpellweaverStaffRenderer;
 import com.mint.goetyoutlands.common.magic.RunicBlackguardSpell;
+import com.mint.goetyoutlands.common.magic.RunicVanguardSpell;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -30,6 +32,10 @@ public final class SpellweaverStaff extends DarkStaff implements GeoItem {
         if (spell != null && spell.getClass() == BlackguardSpell.class
                 && IWand.getFocus(stack).is(ModItems.BLACKGUARD_FOCUS.get())) {
             return RunicBlackguardSpell.INSTANCE;
+        }
+        if (spell != null && spell.getClass() == VanguardSpell.class && stack.is(this)
+                && IWand.getFocus(stack).is(ModItems.VANGUARD_FOCUS.get())) {
+            return RunicVanguardSpell.INSTANCE;
         }
         return spell;
     }

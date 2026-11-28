@@ -65,6 +65,10 @@ public final class RunicBlackguardServant extends BlackguardServant {
         entityData.define(ATTUNEMENT, NONE);
     }
 
+    void setAttunement(String attunement) {
+        entityData.set(ATTUNEMENT, WATER.equals(attunement) || FIRE.equals(attunement) || EARTH.equals(attunement) || AIR.equals(attunement) ? attunement : NONE);
+    }
+
     public boolean isWaterAttuned() { return WATER.equals(entityData.get(ATTUNEMENT)); }
     public boolean isFireAttuned() { return FIRE.equals(entityData.get(ATTUNEMENT)); }
     public boolean isEarthAttuned() { return EARTH.equals(entityData.get(ATTUNEMENT)); }
@@ -117,8 +121,7 @@ public final class RunicBlackguardServant extends BlackguardServant {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        String attunement = tag.getString(ATTUNEMENT_TAG);
-        entityData.set(ATTUNEMENT, WATER.equals(attunement) || FIRE.equals(attunement) || EARTH.equals(attunement) || AIR.equals(attunement) ? attunement : NONE);
+        setAttunement(tag.getString(ATTUNEMENT_TAG));
         nextRush = level().getGameTime() + Math.max(0, Math.min(BlackguardRushGoal.COOLDOWN, tag.getInt("RunicRushCooldown")));
         impactTarget = -1;
         endRush();

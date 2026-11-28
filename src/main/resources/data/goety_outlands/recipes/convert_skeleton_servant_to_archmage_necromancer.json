@@ -1,0 +1,25 @@
+{
+  "type": "goety:ritual",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "ritual_type": "goety:convert_complete_tamed",
+  "activation_item": { "item": "goety:necro_cape" },
+  "craftType": "necroturgy",
+  "entity_to_convert": {
+    "tag": "goety_outlands:archmage_necromancer_convertible",
+    "display_name": "entity.goety.skeleton_servant"
+  },
+  "entity_to_convert_into": "goety_outlands:archmage_necromancer_servant",
+  "soulCost": 20,
+  "duration": 30,
+  "research": "buried",
+  "ingredients": [
+    { "item": "goety_outlands:spellweaver_staff" },
+    { "item": "goety:necro_crown" },
+    { "item": "goety_outlands:wilden_hunt_focus" },
+    { "item": "goety_outlands:wilden_stalker_focus" },
+    { "item": "goety_outlands:wilden_guardian_focus" }
+  ],
+  "result": { "item": "goety:jei_dummy/none" }
+}

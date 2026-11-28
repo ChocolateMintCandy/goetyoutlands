@@ -8,6 +8,8 @@ import com.Polarice3.Goety.utils.MobUtil;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.compat.ars.ArchmageArsCombat;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -19,12 +21,18 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.function.Predicate;
 
 import static com.mint.goetyoutlands.Config.ARCHMAGE_NECROMANCER;
 
 public class ArchmageNecromancerServant extends NecromancerServant {
+    private static final String ESSENCES_TAG = "RunicEssences";
+    private static final String[] ATTUNEMENTS = {"water", "fire", "earth", "air"};
+    private int unlockedEssences;
+    private boolean fixedRunicSummon;
+
     public ArchmageNecromancerServant(EntityType<? extends ArchmageNecromancerServant> type, Level level) {
         super(type, level);
         if (!level.isClientSide) {
@@ -68,11 +76,57 @@ public class ArchmageNecromancerServant extends NecromancerServant {
     }
 
     @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt(ESSENCES_TAG, unlockedEssences);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        unlockedEssences = tag.getInt(ESSENCES_TAG) & 15;
+        fixedRunicSummon = false;
+    }
+
+    @Override
     public Summoned getSummon() {
-        // Keep Goety's saved unlocks and roll order. Only replace the ordinary zombie outcome.
+        // Replace only the winning Goety entry, preserving its focus unlocks and roll order.
+        fixedRunicSummon = false;
         Summoned rolled = super.getSummon();
+        if (rolled.getType() == ModEntityType.BLACKGUARD_SERVANT.get()) {
+            RunicBlackguardServant guard = ModEntities.RUNIC_BLACKGUARD_SERVANT.get().create(level());
+            if (guard != null) {
+                guard.setAttunement(rollAttunement());
+                fixedRunicSummon = true;
+                return guard;
+            }
+        }
+        if (rolled.getType() == ModEntityType.VANGUARD_SERVANT.get()) {
+            RunicVanguardServant vanguard = ModEntities.RUNIC_VANGUARD_SERVANT.get().create(level());
+            if (vanguard != null) {
+                vanguard.setAttunement(rollAttunement());
+                fixedRunicSummon = true;
+                return vanguard;
+            }
+        }
         if (rolled.getType() != ModEntityType.ZOMBIE_SERVANT.get()) return rolled;
         return WildenPool.roll(level());
+    }
+
+    @Override
+    public boolean summonVariants() {
+        // The idle summon goal otherwise recreates the entity and loses its chosen attunement.
+        return !fixedRunicSummon && super.summonVariants();
+    }
+
+    private String rollAttunement() {
+        int choices = Integer.bitCount(unlockedEssences);
+        if (choices == 0) return "none";
+        int choice = choices == 1 ? 0 : level().random.nextInt(choices);
+        for (int i = 0; i < ATTUNEMENTS.length; i++) {
+            if ((unlockedEssences & (1 << i)) != 0 && choice-- == 0) return ATTUNEMENTS[i];
+        }
+        return "none";
     }
 
     // The soul-jar check is also used without Ars; keep GeckoLib-backed constructors off that loading path.
@@ -95,8 +149,43 @@ public class ArchmageNecromancerServant extends NecromancerServant {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        int essence = essenceBit(held);
+        if (essence == 0 && hand == InteractionHand.MAIN_HAND && held.isEmpty()) {
+            // Prefer feeding an offhand essence over Goety's empty-main-hand summon request.
+            int offhandEssence = essenceBit(player.getOffhandItem());
+            if (offhandEssence != 0) {
+                held = player.getOffhandItem();
+                essence = offhandEssence;
+            }
+        }
+        if (essence != 0) {
+            if (getTrueOwner() != player) return InteractionResult.PASS;
+            if (!level().isClientSide) {
+                boolean known = (unlockedEssences & essence) != 0;
+                unlockedEssences |= essence;
+                player.displayClientMessage(Component.translatable(known
+                        ? "info.goety_outlands.archmage_essence_known"
+                        : "info.goety_outlands.archmage_essence_absorbed", held.getHoverName()), true);
+                if (!known && !player.isCreative()) held.shrink(1);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (held.is(ModItems.SOUL_JAR.get()) && !isArchmageSoulJar(held)) return InteractionResult.PASS;
         return super.mobInteract(player, hand);
+    }
+
+    private static int essenceBit(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        // Registry IDs avoid loading optional Ars item classes from the legacy soul-jar check.
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id == null || !"ars_nouveau".equals(id.getNamespace())) return 0;
+        return switch (id.getPath()) {
+            case "water_essence" -> 1;
+            case "fire_essence" -> 2;
+            case "earth_essence" -> 4;
+            case "air_essence" -> 8;
+            default -> 0;
+        };
     }
 
     @Override

@@ -4,6 +4,8 @@ import com.Polarice3.Goety.client.particles.AdditiveSpellParticle;
 import com.Polarice3.Goety.client.particles.SummonTrailParticle;
 import com.Polarice3.Goety.client.render.BlackguardRenderer;
 import com.Polarice3.Goety.client.render.model.BlackguardModel;
+import com.Polarice3.Goety.client.render.VanguardRenderer;
+import com.Polarice3.Goety.client.render.model.VanguardModel;
 import com.Polarice3.Goety.client.render.CuriosRenderer;
 import com.Polarice3.Goety.client.render.WearRenderer;
 import com.mint.goetyoutlands.Register.ModEntities;
@@ -12,6 +14,12 @@ import com.mint.goetyoutlands.Register.ModParticles;
 import com.mint.goetyoutlands.client.model.ArcaneBlackguardModel;
 import com.mint.goetyoutlands.client.model.SpellweaverGarbsModel;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import com.mint.goetyoutlands.client.renderer.OminousSoulBoltRenderer;
 import com.mint.goetyoutlands.client.renderer.SpellweaverStaffView;
 import com.mint.goetyoutlands.client.model.ArchmageNecromancerModel;
@@ -25,6 +33,7 @@ import com.mint.goetyoutlands.client.renderer.WildenStalkerServantRenderer;
 import com.mint.goetyoutlands.client.screen.NecromancerConfigScreen;
 import com.mint.goetyoutlands.common.entity.ArchmageNecromancerServant;
 import com.mint.goetyoutlands.common.entity.RunicBlackguardServant;
+import com.mint.goetyoutlands.common.entity.RunicVanguardServant;
 import com.mint.goetyoutlands.common.entity.IllagerNecromancerServant;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.client.model.HumanoidModel;
@@ -136,6 +145,7 @@ public final class ClientModEvents {
         if (goety_outlands.hasArsNouveau()) {
             event.registerEntityRenderer(ModEntities.ARCHMAGE_NECROMANCER_SERVANT.get(), ArchmageNecromancerRenderer::new);
             event.registerEntityRenderer(ModEntities.RUNIC_BLACKGUARD_SERVANT.get(), RunicPreviewRenderer::new);
+            event.registerEntityRenderer(ModEntities.RUNIC_VANGUARD_SERVANT.get(), RunicVanguardRenderer::new);
             WildenRendering.register(event);
         }
         event.registerEntityRenderer(ModEntities.OMINOUS_SOUL_BOLT.get(), OminousSoulBoltRenderer::new);
@@ -188,6 +198,111 @@ public final class ClientModEvents {
         @Override
         public ResourceLocation getTextureLocation(RunicBlackguardServant mob) {
             return TEXTURES[attunementIndex(mob)];
+        }
+    }
+
+    // The five Blockbench exports share Goety's Vanguard geometry, UVs and pivots.
+    private static final class RunicVanguardRenderer extends VanguardRenderer<RunicVanguardServant> {
+        private record Skin(ResourceLocation base, RenderType glow) {
+            static Skin of(String suffix) {
+                String path = "textures/entity/ars_vanguard" + suffix;
+                return new Skin(ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, path + ".png"),
+                        RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath(
+                                goety_outlands.MOD_ID, path + "_glow.png")));
+            }
+        }
+
+        private static final java.util.Map<String, Skin> SKINS = java.util.Map.of(
+                "none", Skin.of(""), "water", Skin.of("_water"), "fire", Skin.of("_fire"),
+                "earth", Skin.of("_earth"), "air", Skin.of("_air"));
+
+        private static final RenderType ECHO = RenderType.entityTranslucentEmissive(
+                ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png"), false);
+        private final ModelPart body, arm, glaive, bits;
+        private PoseStack.Pose entityFrame;
+
+        RunicVanguardRenderer(EntityRendererProvider.Context context) {
+            super(context);
+            body = model.root().getChild("body");
+            arm = body.getChild("left_arm");
+            glaive = arm.getChild("glaive");
+            bits = glaive.getChild("bits");
+            addLayer(new RenderLayer<RunicVanguardServant, VanguardModel<RunicVanguardServant>>(this) {
+                @Override
+                public void render(PoseStack pose, MultiBufferSource buffers, int light, RunicVanguardServant mob,
+                                   float stride, float amount, float partialTicks, float age, float yaw, float pitch) {
+                    if (!isBodyVisible(mob)) return;
+                    getParentModel().renderToBuffer(pose, buffers.getBuffer(SKINS.get(mob.getAttunement()).glow()),
+                            LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+                    if (mob.getThrust() != null && entityFrame != null && mob.isAlive())
+                        renderThrust(mob, mob.getThrust(), partialTicks, pose, buffers);
+                }
+            });
+        }
+
+        @Override
+        public void render(RunicVanguardServant mob, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            PoseStack.Pose previous = entityFrame;
+            entityFrame = pose.last(); // Before the living renderer rotates and flips the model space.
+            try { super.render(mob, yaw, partial, pose, buffers, light); }
+            finally { entityFrame = previous; }
+        }
+
+        private void renderThrust(RunicVanguardServant mob, RunicVanguardServant.Thrust thrust, float partial,
+                                  PoseStack pose, MultiBufferSource buffers) {
+            float age = (mob.level().getGameTime() - thrust.start()) + partial;
+            float glow = thrust.reach() < 0 ? Math.min(1, Math.max(0, age / RunicVanguardServant.IMPACT_TICK))
+                    : Math.min(1, 1 - (age - RunicVanguardServant.IMPACT_TICK) / 8);
+            if (glow <= 0) return;
+            pose.pushPose();
+            try {
+                model.root().translateAndRotate(pose); body.translateAndRotate(pose); arm.translateAndRotate(pose);
+                glaive.translateAndRotate(pose); bits.translateAndRotate(pose);
+                // The forward corner of the first blade cube, measured on the exported Goety rig.
+                Vector3f tip = new Matrix4f(entityFrame.pose()).invert().mul(pose.last().pose())
+                        .transformPosition(new Vector3f(0.5F / 16, -1, -15F / 16));
+                pose.last().pose().set(entityFrame.pose());
+                pose.last().normal().set(entityFrame.normal());
+                VertexConsumer out = buffers.getBuffer(ECHO);
+                Vector3f right = entityRenderDispatcher.cameraOrientation().transform(new Vector3f(1, 0, 0));
+                Vector3f up = entityRenderDispatcher.cameraOrientation().transform(new Vector3f(0, 1, 0));
+                float radius = 0.015F + glow * 0.075F;
+                quad(pose, out, new Vector3f(tip).fma(-radius, right), new Vector3f(tip).fma(radius, up),
+                        new Vector3f(tip).fma(radius, right), new Vector3f(tip).fma(-radius, up), glow * 0.85F);
+                if (thrust.reach() <= 0) return;
+                Vec3 dir = thrust.direction();
+                Vec3 origin = thrust.origin().subtract(mob.getPosition(partial));
+                Vector3f end = origin.add(dir.scale(thrust.reach())).toVector3f();
+                Vector3f delta = new Vector3f(end).sub(tip);
+                if (delta.dot(dir.toVector3f()) <= 0) return; // A new obstruction may be closer than the real blade.
+                Vector3f normal = new Vector3f(right).cross(up);
+                Vector3f edge = new Vector3f(delta).cross(normal);
+                if (edge.lengthSquared() < 1.0e-6F) edge.set(right);
+                edge.normalize(0.012F);
+                quad(pose, out, new Vector3f(tip).sub(edge), new Vector3f(tip).add(edge),
+                        new Vector3f(end).add(edge), new Vector3f(end).sub(edge), glow * 0.40F);
+                if (thrust.reach() < 2.75) return; // Not enough space for a second full-size glaive.
+                pose.translate(end.x, end.y, end.z);
+                pose.mulPose(Axis.YP.rotation((float)Math.atan2(dir.x, dir.z)));
+                pose.mulPose(Axis.XP.rotation((float)(-Math.asin(dir.y) - Math.PI * 0.75)));
+                pose.translate(-0.5 / 16, 1, 15.0 / 16);
+                bits.render(pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0.81F, 0.64F, 1, 0.58F * glow);
+            } finally { pose.popPose(); }
+        }
+
+        private static void quad(PoseStack pose, VertexConsumer out, Vector3f a, Vector3f b, Vector3f c, Vector3f d, float alpha) {
+            vertex(pose, out, a, alpha); vertex(pose, out, b, alpha); vertex(pose, out, c, alpha); vertex(pose, out, d, alpha);
+        }
+
+        private static void vertex(PoseStack pose, VertexConsumer out, Vector3f p, float alpha) {
+            out.vertex(pose.last().pose(), p.x, p.y, p.z).color(0.86F, 0.72F, 1, alpha).uv(0.5F, 0.5F)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
+                    .normal(pose.last().normal(), 0, 1, 0).endVertex();
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(RunicVanguardServant mob) {
+            return SKINS.get(mob.getAttunement()).base();
         }
     }
 
