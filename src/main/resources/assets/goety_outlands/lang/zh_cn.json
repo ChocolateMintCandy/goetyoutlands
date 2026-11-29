@@ -35,9 +35,6 @@
   "item.goety_outlands.wilden_stalker_focus.info": "召唤荒野伏击者仆从，潜行施法会把仆从传送到施法者的位置。",
   "item.goety_outlands.wilden_guardian_focus.info": "召唤荒野守卫者仆从，潜行施法会把仆从传送到施法者的位置。",
 
-  "info.goety_outlands.archmage_essence_absorbed": "巫师已吸收%s，对应元素调谐已永久解锁。",
-  "info.goety_outlands.archmage_essence_known": "巫师已吸收过%s，无需再次给予。",
-
   "config.goety_outlands.necromancers": "外域：死灵法师仆从配置",
   "config.goety_outlands.necromancers.illager": "灾厄死灵法师",
   "config.goety_outlands.necromancers.archmage": "至高巫师死灵法师",

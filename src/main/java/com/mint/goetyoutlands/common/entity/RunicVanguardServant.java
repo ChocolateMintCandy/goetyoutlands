@@ -1,12 +1,16 @@
 package com.mint.goetyoutlands.common.entity;
 
 import com.Polarice3.Goety.common.entities.ally.undead.skeleton.VanguardServant;
+import com.Polarice3.Goety.config.AttributesConfig;
+import com.Polarice3.Goety.utils.MobUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -31,6 +35,20 @@ public final class RunicVanguardServant extends VanguardServant {
 
     public RunicVanguardServant(EntityType<? extends RunicVanguardServant> type, Level level) {
         super(type, level);
+    }
+
+    private static double maxHealth() { return AttributesConfig.VanguardServantHealth.get() + 4.0D; }
+    private static double armor() { return AttributesConfig.VanguardServantArmor.get() + 2.0D; }
+
+    public static AttributeSupplier.Builder setCustomAttributes() {
+        return VanguardServant.setCustomAttributes().add(Attributes.MAX_HEALTH, maxHealth()).add(Attributes.ARMOR, armor());
+    }
+
+    @Override
+    public void setConfigurableAttributes() {
+        super.setConfigurableAttributes();
+        MobUtil.setBaseAttributes(getAttribute(Attributes.MAX_HEALTH), maxHealth());
+        MobUtil.setBaseAttributes(getAttribute(Attributes.ARMOR), armor());
     }
 
     @Override

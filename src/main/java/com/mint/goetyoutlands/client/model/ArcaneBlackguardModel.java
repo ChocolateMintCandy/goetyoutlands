@@ -11,8 +11,12 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+
+import java.util.EnumSet;
+import java.util.Set;
 
 public final class ArcaneBlackguardModel extends BlackguardModel<RunicBlackguardServant> {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
@@ -103,8 +107,9 @@ public final class ArcaneBlackguardModel extends BlackguardModel<RunicBlackguard
 
 		PartDefinition mace_r5 = mace.addOrReplaceChild("mace_r5", CubeListBuilder.create().texOffs(28, 66).addBox(-6.0F, -4.0F, 12.0F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-8.0F, 11.0F, 1.0F, 0.0F, -1.5708F, 1.5708F));
 
-		PartDefinition mace_r6 = mace.addOrReplaceChild("mace_r6", CubeListBuilder.create().texOffs(25, 32).addBox(-4.0F, -11.0F, 0.0F, 8.0F, 8.0F, 0.0F, new CubeDeformation(0.0F))
-		.texOffs(25, 32).addBox(-4.0F, -11.0F, -1.0F, 8.0F, 8.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-8.0F, 11.0F, 1.0F, 0.0F, 1.5708F, 0.0F));
+		// No-cull rendering already makes each sheet two-sided; omit its coplanar back face.
+		PartDefinition mace_r6 = mace.addOrReplaceChild("mace_r6", CubeListBuilder.create().texOffs(25, 32).addBox(-4.0F, -11.0F, 0.0F, 8.0F, 8.0F, 0.0F, Set.of(Direction.NORTH))
+		.texOffs(25, 32).addBox(-4.0F, -11.0F, -1.0F, 8.0F, 8.0F, 0.0F, Set.of(Direction.NORTH)), PartPose.offsetAndRotation(-8.0F, 11.0F, 1.0F, 0.0F, 1.5708F, 0.0F));
 
 		PartDefinition mace_r7 = mace.addOrReplaceChild("mace_r7", CubeListBuilder.create().texOffs(0, 32).addBox(0.0F, -10.0F, 1.0F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
 		.texOffs(0, 32).addBox(0.0F, -9.0F, 0.0F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
@@ -113,7 +118,8 @@ public final class ArcaneBlackguardModel extends BlackguardModel<RunicBlackguard
 		PartDefinition mace_r8 = mace.addOrReplaceChild("mace_r8", CubeListBuilder.create().texOffs(0, 34).addBox(0.0F, -8.0F, -1.0F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
 		.texOffs(0, 34).addBox(0.0F, -6.0F, -3.0F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
 		.texOffs(0, 34).addBox(0.0F, -7.0F, -2.0F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
-		.texOffs(0, 36).addBox(0.0F, -4.0F, -4.0F, 1.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
+		// The following taller cube already supplies this one's upper cap.
+		.texOffs(0, 36).addBox(0.0F, -4.0F, -4.0F, 1.0F, 1.0F, 1.0F, EnumSet.complementOf(EnumSet.of(Direction.UP)))
 		.texOffs(0, 36).addBox(0.0F, -5.0F, -4.0F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-8.0F, 11.0F, 1.0F, -3.1416F, 0.0F, 3.1416F));
 
 		PartDefinition left_arm = body.addOrReplaceChild("left_arm", CubeListBuilder.create().texOffs(32, 0).mirror().addBox(-1.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false)

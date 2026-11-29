@@ -11,6 +11,7 @@ import com.Polarice3.Goety.client.render.WearRenderer;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.Register.ModItems;
 import com.mint.goetyoutlands.Register.ModParticles;
+import com.mint.goetyoutlands.Register.goety_outlandsTab;
 import com.mint.goetyoutlands.client.model.ArcaneBlackguardModel;
 import com.mint.goetyoutlands.client.model.SpellweaverGarbsModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -72,6 +73,8 @@ public final class ClientModEvents {
             ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "item/soul_jar_illager");
     private static final ResourceLocation ARCHMAGE_JAR_MODEL =
             ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "item/soul_jar_archmage");
+    private static final ResourceLocation CIRCLET_ICON_MODEL =
+            ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "item/spellweaver_circlet");
     private static final ModelResourceLocation GOETY_JAR_MODEL = new ModelResourceLocation("goety", "soul_jar", "inventory");
 
     @SubscribeEvent
@@ -97,6 +100,7 @@ public final class ClientModEvents {
     public static void registerJarModel(ModelEvent.RegisterAdditional event) {
         event.register(ILLAGER_JAR_MODEL);
         if (goety_outlands.hasArsNouveau()) event.register(ARCHMAGE_JAR_MODEL);
+        else event.register(CIRCLET_ICON_MODEL);
     }
 
     @SubscribeEvent
@@ -108,6 +112,7 @@ public final class ClientModEvents {
     public static void applyJarModel(ModelEvent.ModifyBakingResult event) {
         BakedModel illager = event.getModels().get(ILLAGER_JAR_MODEL);
         BakedModel archmage = goety_outlands.hasArsNouveau() ? event.getModels().get(ARCHMAGE_JAR_MODEL) : null;
+        BakedModel circletIcon = goety_outlands.hasArsNouveau() ? null : event.getModels().get(CIRCLET_ICON_MODEL);
         BakedModel original = event.getModels().get(GOETY_JAR_MODEL);
         if (original == null) return;
         ItemOverrides overrides = new ItemOverrides() {
@@ -115,6 +120,8 @@ public final class ClientModEvents {
             @Nullable
             public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level,
                                       @Nullable LivingEntity holder, int seed) {
+                // Without Ars only the tab's cached icon stack gets this model, never a player's jar.
+                if (circletIcon != null && stack == goety_outlandsTab.ITEMS.get().getIconItem()) return circletIcon;
                 if (illager != null && IllagerNecromancerServant.isIllagerSoulJar(stack)) return illager;
                 if (archmage != null && ArchmageNecromancerServant.isArchmageSoulJar(stack)) return archmage;
                 return original.getOverrides().resolve(original, stack, level, holder, seed);
@@ -218,13 +225,14 @@ public final class ClientModEvents {
 
         private static final RenderType ECHO = RenderType.entityTranslucentEmissive(
                 ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png"), false);
-        private final ModelPart body, arm, glaive, bits;
+        private final ModelPart body, shoulders, arm, glaive, bits;
         private PoseStack.Pose entityFrame;
 
         RunicVanguardRenderer(EntityRendererProvider.Context context) {
             super(context);
             body = model.root().getChild("body");
-            arm = body.getChild("left_arm");
+            shoulders = body.getChild("shoulders");
+            arm = shoulders.getChild("left_arm");
             glaive = arm.getChild("glaive");
             bits = glaive.getChild("bits");
             addLayer(new RenderLayer<RunicVanguardServant, VanguardModel<RunicVanguardServant>>(this) {
@@ -256,11 +264,12 @@ public final class ClientModEvents {
             if (glow <= 0) return;
             pose.pushPose();
             try {
-                model.root().translateAndRotate(pose); body.translateAndRotate(pose); arm.translateAndRotate(pose);
+                model.root().translateAndRotate(pose); body.translateAndRotate(pose);
+                shoulders.translateAndRotate(pose); arm.translateAndRotate(pose);
                 glaive.translateAndRotate(pose); bits.translateAndRotate(pose);
-                // The forward corner of the first blade cube, measured on the exported Goety rig.
+                // The forward corner of the new blade, measured on the exported Goety rig.
                 Vector3f tip = new Matrix4f(entityFrame.pose()).invert().mul(pose.last().pose())
-                        .transformPosition(new Vector3f(0.5F / 16, -1, -15F / 16));
+                        .transformPosition(new Vector3f(0.5F / 16, -17F / 16, -1));
                 pose.last().pose().set(entityFrame.pose());
                 pose.last().normal().set(entityFrame.normal());
                 VertexConsumer out = buffers.getBuffer(ECHO);
@@ -285,7 +294,8 @@ public final class ClientModEvents {
                 pose.translate(end.x, end.y, end.z);
                 pose.mulPose(Axis.YP.rotation((float)Math.atan2(dir.x, dir.z)));
                 pose.mulPose(Axis.XP.rotation((float)(-Math.asin(dir.y) - Math.PI * 0.75)));
-                pose.translate(-0.5 / 16, 1, 15.0 / 16);
+                // bits.render applies its (-0.5, -4, -4) pivot before drawing the blade.
+                pose.translate(0, 21.0 / 16, 20.0 / 16);
                 bits.render(pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0.81F, 0.64F, 1, 0.58F * glow);
             } finally { pose.popPose(); }
         }

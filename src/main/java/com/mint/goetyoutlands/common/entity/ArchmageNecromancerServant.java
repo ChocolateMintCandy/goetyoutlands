@@ -8,7 +8,6 @@ import com.Polarice3.Goety.utils.MobUtil;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.compat.ars.ArchmageArsCombat;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -160,13 +159,10 @@ public class ArchmageNecromancerServant extends NecromancerServant {
         }
         if (essence != 0) {
             if (getTrueOwner() != player) return InteractionResult.PASS;
-            if (!level().isClientSide) {
-                boolean known = (unlockedEssences & essence) != 0;
+            if (!level().isClientSide && (unlockedEssences & essence) == 0) {
                 unlockedEssences |= essence;
-                player.displayClientMessage(Component.translatable(known
-                        ? "info.goety_outlands.archmage_essence_known"
-                        : "info.goety_outlands.archmage_essence_absorbed", held.getHoverName()), true);
-                if (!known && !player.isCreative()) held.shrink(1);
+                if (!player.isCreative()) held.shrink(1);
+                playLaughSound();
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }

@@ -29,12 +29,9 @@
   "item.goety_outlands.wilden_hunt_focus": "Wilden Hunter Focus",
   "item.goety_outlands.wilden_stalker_focus": "Wilden Stalker Focus",
   "item.goety_outlands.wilden_guardian_focus": "Wilden Defender Focus",
-  "item.goety_outlands.wilden_hunt_focus.info": "Summons 1–2 Wilden Hunters, or 4 with the Spellweaver’s Staff (limit: 8). Cast while crouching to recall your hunters.",
-  "item.goety_outlands.wilden_stalker_focus.info": "Summons 1–2 Wilden Stalkers, or 4 with the Spellweaver’s Staff (limit: 12). Cast while crouching to recall your stalkers.",
-  "item.goety_outlands.wilden_guardian_focus.info": "Summons 1–2 Wilden Defenders, or 2 with the Spellweaver’s Staff (limit: 8). Cast while crouching to recall your defenders.",
-
-  "info.goety_outlands.archmage_essence_absorbed": "The archmage has absorbed %s, permanently unlocking its elemental attunement.",
-  "info.goety_outlands.archmage_essence_known": "The archmage has already absorbed %s; no more is needed.",
+  "item.goety_outlands.wilden_hunt_focus.info": "Summons Wilden Hunter Servants. Cast while crouching to teleport them to you.",
+  "item.goety_outlands.wilden_stalker_focus.info": "Summons Wilden Stalker Servants. Cast while crouching to teleport them to you.",
+  "item.goety_outlands.wilden_guardian_focus.info": "Summons Wilden Defender Servants. Cast while crouching to teleport them to you.",
 
   "config.goety_outlands.necromancers": "Outlands: Necromancer Servant Settings",
   "config.goety_outlands.necromancers.illager": "Illager",

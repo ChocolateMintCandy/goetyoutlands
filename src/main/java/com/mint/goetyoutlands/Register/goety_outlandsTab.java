@@ -6,7 +6,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
@@ -17,7 +16,8 @@ public final class goety_outlandsTab {
     public static final RegistryObject<CreativeModeTab> ITEMS = CREATIVE_MODE_TABS.register("goety_outlands_tab_items",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + goety_outlands.MOD_ID + ".goety_outlands_tab_items"))
-                    .icon(() -> new ItemStack(Items.SOUL_SAND))
+                    .icon(() -> goety_outlands.hasArsNouveau() ? ModItems.SPELLWEAVER_CIRCLET.get().getDefaultInstance()
+                            : com.Polarice3.Goety.common.items.ModItems.SOUL_JAR.get().getDefaultInstance())
                     .displayItems((params, output) -> {
                         output.accept(soulJar(ModEntities.ILLAGER_NECROMANCER_SERVANT.getId()));
                         if (goety_outlands.hasArsNouveau()) {
