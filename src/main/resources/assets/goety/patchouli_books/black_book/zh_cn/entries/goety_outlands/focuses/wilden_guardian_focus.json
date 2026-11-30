@@ -1,0 +1,17 @@
+{
+  "name": "荒野守卫聚晶",
+  "icon": "goety_outlands:wilden_guardian_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 2,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:goety_outlands/summons/wilden_guardian_servant)荒野守卫者$()是盘踞在严寒雪境中的重装巨兽，周身覆满可随时激射而出的致命棘刺。以荒野尖刺和魔源宝石灌注狩猎聚晶，你可以召唤并驱使一只荒野守卫者替你抵御强敌。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "goety_outlands:wilden_guardian_focus"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Wilden Hunter Focus",
+  "icon": "goety_outlands:wilden_hunt_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 0,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:goety_outlands/summons/wilden_hunter_servant)Wilden Hunters$() prowl deep in the woods, charging their prey and tearing it apart with sharp claws. Work Wilden Horns and Source Gems into a Hunting Focus, and you can call a hunter to fight at your side."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "goety_outlands:wilden_hunt_focus"
+    }
+  ]
+}

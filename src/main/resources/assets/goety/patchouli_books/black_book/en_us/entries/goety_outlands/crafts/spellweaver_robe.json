@@ -1,0 +1,18 @@
+{
+  "name": "Spellweaver’s Robe",
+  "icon": "goety_outlands:spellweaver_robe",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 1,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:spellweaver_robe",
+      "text": "You have woven threads of Source into this robe with the techniques of soul weaving. The two powers run side by side through its folds. While you wear it, your Magic-school servants can draw on your Soul Energy to heal their wounds."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:spellweaver_robe"
+    }
+  ]
+}

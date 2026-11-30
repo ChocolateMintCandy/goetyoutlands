@@ -1,0 +1,18 @@
+{
+  "name": "织咒法杖",
+  "icon": "goety_outlands:spellweaver_staff",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 0,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:spellweaver_staff",
+      "text": "将魔源魔法、与灵魂魔法的施法体系融会贯通后，你锻造出了这柄承载双界源流的法杖。用它施放某些聚晶的法术时，会有不可思议的变化。"
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:spellweaver_staff"
+    }
+  ]
+}

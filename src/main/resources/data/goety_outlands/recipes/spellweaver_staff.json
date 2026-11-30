@@ -1,0 +1,22 @@
+{
+  "type": "goety:ritual",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "ritual_type": "goety:craft",
+  "activation_item": { "item": "goety:dark_wand" },
+  "craftType": "magic",
+  "soulCost": 1,
+  "duration": 10,
+  "ingredients": [
+    { "item": "ars_nouveau:source_gem" },
+    { "item": "ars_nouveau:source_gem" },
+    { "item": "minecraft:gold_ingot" },
+    { "item": "minecraft:gold_ingot" },
+    { "item": "ars_nouveau:archwood_planks" },
+    { "item": "ars_nouveau:archwood_planks" },
+    { "item": "goety:magic_fabric" },
+    { "item": "goety:ectoplasm" }
+  ],
+  "result": { "item": "goety_outlands:spellweaver_staff" }
+}

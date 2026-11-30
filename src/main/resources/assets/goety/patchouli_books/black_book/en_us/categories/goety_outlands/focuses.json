@@ -1,0 +1,7 @@
+{
+  "name": "Focuses",
+  "description": "Focuses are used to cast spells when inserted in a Wand or Staff.",
+  "icon": "goety:rotting_focus",
+  "parent": "goety:goety_outlands",
+  "sortnum": 0
+}

@@ -46,6 +46,8 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
@@ -81,6 +83,22 @@ public final class ClientModEvents {
     public static void registerConfigScreen(FMLClientSetupEvent event) {
         event.enqueueWork(() -> ModList.get().getModContainerById(goety_outlands.MOD_ID).orElseThrow()
                 .registerExtensionPoint(ConfigScreenFactory.class, () -> new ConfigScreenFactory(NecromancerConfigScreen::new)));
+    }
+
+    @SubscribeEvent
+    public static void registerFocusModelProperty(FMLClientSetupEvent event) {
+        if (!goety_outlands.hasArsNouveau()) return;
+        event.enqueueWork(() -> ItemProperties.register(ModItems.INSCRIBED_FOCUS.get(),
+                ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "scribed"),
+                (stack, level, entity, seed) -> hasInscribedRecipe(stack) ? 1.0F : 0.0F));
+    }
+
+    private static boolean hasInscribedRecipe(ItemStack stack) {
+        // The focus has one Ars spell slot. Read its saved glyphs without rebuilding a Spell each frame.
+        CompoundTag caster = stack.getTagElement("ars_nouveau:caster");
+        return caster != null && caster.get("spells") instanceof CompoundTag spells
+                && spells.get("spell0") instanceof CompoundTag spell && spell.get("recipe") instanceof CompoundTag recipe
+                && recipe.getInt("size") > 0 && !recipe.getString("part0").isEmpty();
     }
 
     @SubscribeEvent

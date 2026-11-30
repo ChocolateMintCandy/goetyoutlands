@@ -1,0 +1,17 @@
+{
+  "name": "Wilden Stalker Focus",
+  "icon": "goety_outlands:wilden_stalker_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 1,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:goety_outlands/summons/wilden_stalker_servant)Wilden Stalkers$() hide in shadow or circle high overhead. The moment their quarry lets its guard down, they fold their wings and dive. Reshape a Hunting Focus with Wilden Wings and Source Gems to call a stalker down upon your enemies."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "goety_outlands:wilden_stalker_focus"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Wilden Defender Servant",
+  "icon": "goety_outlands:wilden_guardian_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 4,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Few beasts of the frozen wastes are harder to bring down than a Wilden Defender in its heavy coat of spines. Now it stands willingly between you and danger, crushing any foe bold enough to approach its bristling armor."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:wilden_guardian_servant",
+      "name": "Wilden Defender Servant",
+      "scale": 0.8,
+      "text": "An armored servant of the bitter cold. It can fire its spines in retaliation."
+    }
+  ]
+}

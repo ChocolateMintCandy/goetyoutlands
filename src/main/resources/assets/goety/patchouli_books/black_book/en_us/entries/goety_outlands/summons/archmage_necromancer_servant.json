@@ -1,0 +1,20 @@
+{
+  "name": "Archmage Necromancer Servant",
+  "icon": "goety_outlands:archmage_necromancer_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 1,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In his wizard’s robes and pointed hat, this undead archmage embodies both Source magic and necromancy. He commands Arcane Blackguards, Arcane Vanguards, and Wilden beasts. Give him Air, Earth, Fire, or Water Essence to unlock the matching attunement. The Blackguards and Vanguards he summons can then wield that element."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:archmage_necromancer_servant",
+      "name": "Archmage Necromancer Servant",
+      "scale": 0.8,
+      "text": "He unites Source magic and necromancy to summon Arcane Blackguards, Arcane Vanguards, and Wilden servants. The four essences grant his arcane undead elemental power."
+    }
+  ]
+}

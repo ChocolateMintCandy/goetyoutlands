@@ -1,0 +1,18 @@
+{
+  "name": "Spellweaver’s Staff",
+  "icon": "goety_outlands:spellweaver_staff",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 0,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:spellweaver_staff",
+      "text": "You have brought Source magic and soul magic together in a staff that carries the currents of both worlds. Cast the spells of certain focuses through it, and they may take a most unexpected form."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:spellweaver_staff"
+    }
+  ]
+}

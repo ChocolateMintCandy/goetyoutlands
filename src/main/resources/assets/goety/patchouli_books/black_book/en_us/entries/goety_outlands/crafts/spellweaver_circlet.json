@@ -1,0 +1,18 @@
+{
+  "name": "Sigilbearer’s Circlet",
+  "icon": "goety_outlands:spellweaver_circlet",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 2,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:spellweaver_circlet",
+      "text": "Source sigils and soul pacts meet in this circlet. Wearing it greatly shortens the time it takes to cast Magic-school spells. The enduring bond of soul and Source also lets your Magic-school servants remain at your side indefinitely."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:spellweaver_circlet"
+    }
+  ]
+}

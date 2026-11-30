@@ -1,0 +1,7 @@
+{
+  "name": "Crafting",
+  "description": "Your craftsmanship should not go to waste when it comes to the arcane.",
+  "icon": "goety:focus_bag",
+  "parent": "goety:goety_outlands",
+  "sortnum": 2
+}

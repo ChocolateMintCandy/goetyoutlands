@@ -1,0 +1,17 @@
+{
+  "name": "荒野伏击聚晶",
+  "icon": "goety_outlands:wilden_stalker_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 1,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:goety_outlands/summons/wilden_stalker_servant)荒野伏击者$()擅长隐匿于暗影与高空之中，总在猎物松懈的刹那振翅俯冲、骤然发难。借由荒野之翼与魔源宝石重塑狩猎聚晶，你可以召唤并命令一只荒野伏击者袭杀敌人。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "goety_outlands:wilden_stalker_focus"
+    }
+  ]
+}

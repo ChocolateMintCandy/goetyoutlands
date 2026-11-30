@@ -1,0 +1,19 @@
+{
+  "type": "goety:ritual",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "ritual_type": "goety:craft",
+  "activation_item": { "item": "goety:empty_focus" },
+  "craftType": "magic",
+  "soulCost": 10,
+  "duration": 10,
+  "ingredients": [
+    { "item": "ars_nouveau:blank_parchment" },
+    { "item": "minecraft:ink_sac" },
+    { "item": "ars_nouveau:source_gem" },
+    { "item": "ars_nouveau:source_gem" },
+    { "item": "goety:ectoplasm" }
+  ],
+  "result": { "item": "goety_outlands:inscribed_focus" }
+}

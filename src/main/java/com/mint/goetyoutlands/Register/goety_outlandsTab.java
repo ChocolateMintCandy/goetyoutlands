@@ -54,6 +54,7 @@ public final class goety_outlandsTab {
                         output.accept(ModItems.WILDEN_HUNT_FOCUS.get());
                         output.accept(ModItems.WILDEN_STALKER_FOCUS.get());
                         output.accept(ModItems.WILDEN_GUARDIAN_FOCUS.get());
+                        output.accept(ModItems.INSCRIBED_FOCUS.get());
                     })
                     .build());
         }

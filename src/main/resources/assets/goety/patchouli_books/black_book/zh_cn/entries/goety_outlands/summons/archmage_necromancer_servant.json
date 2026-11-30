@@ -1,0 +1,20 @@
+{
+  "name": "至高巫师死灵法师仆从",
+  "icon": "goety_outlands:archmage_necromancer_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 1,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "这位身着巫师袍、头戴尖顶帽的亡灵大法师，乃是魔源法术与死灵艺术的集合体。他能将秘法暗卫、秘法先锋与荒野野兽尽数纳入麾下；向其给予气之精华、土之精华、火之精华或水之精华，即可解锁对应的元素共鸣，使其召唤出的秘法暗卫与秘法先锋获得相应的元素之力。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:archmage_necromancer_servant",
+      "name": "至高巫师死灵法师仆从",
+      "scale": 0.8,
+      "text": "魔源法术与死灵艺术的集合体，可召唤秘法暗卫、秘法先锋与荒野仆从，并能借四大元素精华赋予秘法亡灵元素之力。"
+    }
+  ]
+}

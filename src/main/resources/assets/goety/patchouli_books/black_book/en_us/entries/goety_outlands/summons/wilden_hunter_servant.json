@@ -1,0 +1,20 @@
+{
+  "name": "Wilden Hunter Servant",
+  "icon": "goety_outlands:wilden_hunter_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 2,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Once these fierce hunters roamed the deep woods, answering to instinct alone. With your focus you have tamed that wild streak. Now their keen claws track down and rend whatever prey you choose."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:wilden_hunter_servant",
+      "name": "Wilden Hunter Servant",
+      "scale": 0.8,
+      "text": "A swift melee servant that rushes in to bite and claw its prey."
+    }
+  ]
+}

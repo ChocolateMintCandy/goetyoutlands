@@ -1,0 +1,18 @@
+{
+  "name": "执印之冠",
+  "icon": "goety_outlands:spellweaver_circlet",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 2,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:spellweaver_circlet",
+      "text": "这顶额冠凝聚了魔源符印与灵魂契约的双重奥秘，是两种魔法知识交汇的结晶。佩戴它可大幅加快魔法学派法术的吟唱速度，并借由绵延不绝的灵魂与魔源羁绊，令魔法学派仆从得以永续存在。"
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:spellweaver_circlet"
+    }
+  ]
+}

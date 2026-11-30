@@ -1,0 +1,17 @@
+{
+  "name": "Wilden Defender Focus",
+  "icon": "goety_outlands:wilden_guardian_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 2,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:goety_outlands/summons/wilden_guardian_servant)Wilden Defenders$() haunt the frozen wastes. Their thick hides bristle with deadly spikes, ready to fly at a moment’s notice. Infuse a Hunting Focus with Wilden Spikes and Source Gems to summon a defender to stand between you and your strongest foes."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "goety_outlands:wilden_guardian_focus"
+    }
+  ]
+}

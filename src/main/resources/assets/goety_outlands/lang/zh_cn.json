@@ -27,6 +27,10 @@
   "item.goety_outlands.wilden_stalker_servant_spawn_egg": "荒野伏击者仆从刷怪蛋",
   "item.goety_outlands.wilden_guardian_servant_spawn_egg": "荒野守卫者仆从刷怪蛋",
 
+  "item.goety_outlands.inscribed_focus": "铭法聚晶",
+  "item.goety_outlands.inscribed_focus.info": "放在法术抄写台上，用法术书或法术羊皮纸潜行右击以铭刻。装入魔杖后，每点基础魔耗改耗 1 点灵魂能量。",
+  "item.goety_outlands.inscribed_focus.blank": "聚晶尚未铭刻法术。",
+  "item.goety_outlands.inscribed_focus.need_souls": "灵魂能量不足：此法术需要 %s 点。",
   "item.goety_outlands.wilden_hunt_focus": "荒野猎手聚晶",
   "item.goety_outlands.wilden_stalker_focus": "荒野伏击聚晶",
   "item.goety_outlands.wilden_guardian_focus": "荒野守卫聚晶",

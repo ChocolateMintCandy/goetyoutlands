@@ -1,0 +1,20 @@
+{
+  "name": "Wilden Stalker Servant",
+  "icon": "goety_outlands:wilden_stalker_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 3,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Wilden Stalkers lurk in shadow and wheel high overhead, picking out the unsuspecting for a sudden strike. Bound by the pact you forged through your focus, these winged night hunters now lead your assaults from the air."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:wilden_stalker_servant",
+      "name": "Wilden Stalker Servant",
+      "scale": 0.8,
+      "text": "An agile flier that swoops down on unsuspecting foes."
+    }
+  ]
+}

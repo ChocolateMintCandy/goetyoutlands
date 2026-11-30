@@ -1,0 +1,17 @@
+{
+  "name": "荒野猎手聚晶",
+  "icon": "goety_outlands:wilden_hunt_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 0,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:goety_outlands/summons/wilden_hunter_servant)荒野猎手$()是游荡于林野深处的凶悍狩猎者，常以锋利双爪与狂野冲锋撕碎猎物。将荒野之角与魔源宝石融入狩猎聚晶，你便能召唤并驱使一只荒野猎手为你而战。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "goety_outlands:wilden_hunt_focus"
+    }
+  ]
+}

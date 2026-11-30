@@ -1,0 +1,20 @@
+{
+  "name": "荒野猎手仆从",
+  "icon": "goety_outlands:wilden_hunter_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 2,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "这些游荡于林野深处的凶悍猎食者原本只服从荒野的本能。如今你借聚晶驯服了它们的野性，让这对利爪转为为你追踪并撕碎一切猎物。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:wilden_hunter_servant",
+      "name": "荒野猎手仆从",
+      "scale": 0.8,
+      "text": "迅捷凶猛的近战荒野仆从，擅长突进撕咬敌人。"
+    }
+  ]
+}

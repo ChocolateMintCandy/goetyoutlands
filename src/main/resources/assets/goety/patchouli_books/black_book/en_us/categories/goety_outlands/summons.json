@@ -1,0 +1,7 @@
+{
+  "name": "Summons",
+  "description": "Dark Servants for a Dark Wizard.",
+  "icon": "minecraft:zombie_head",
+  "parent": "goety:goety_outlands",
+  "sortnum": 1
+}

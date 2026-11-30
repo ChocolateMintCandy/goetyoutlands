@@ -1,0 +1,17 @@
+{
+  "name": "铭法聚晶",
+  "icon": "goety_outlands:inscribed_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 3,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "将魔源法术的符文结构刻入聚晶之中，便能以灵魂之力驱动魔符法术。$(br2)将铭法聚晶置于法术抄写台上，手持法术书或法术羊皮纸潜行右击，即可将其中有效的法术铭刻进去；再次铭刻则会覆写原有法术。将其装入魔杖或法杖后便可施放已铭刻的法术——施法不再消耗魔力，而是按法术的基础魔耗以 1:1 扣除你的灵魂能量（不受灵魂消耗减免影响）。"
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:inscribed_focus"
+    }
+  ]
+}

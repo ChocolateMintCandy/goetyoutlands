@@ -1,0 +1,21 @@
+{
+  "type": "goety:ritual",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "ritual_type": "goety:craft",
+  "activation_item": { "item": "goety:animation_core" },
+  "craftType": "magic",
+  "soulCost": 1,
+  "duration": 10,
+  "ingredients": [
+    { "item": "ars_nouveau:magebloom_fiber" },
+    { "item": "ars_nouveau:magebloom_fiber" },
+    { "item": "ars_nouveau:magebloom_fiber" },
+    { "item": "ars_nouveau:magebloom_fiber" },
+    { "item": "goety:magic_fabric" },
+    { "item": "goety:magic_fabric" },
+    { "item": "goety:ectoplasm" }
+  ],
+  "result": { "item": "goety_outlands:spellweaver_robe" }
+}

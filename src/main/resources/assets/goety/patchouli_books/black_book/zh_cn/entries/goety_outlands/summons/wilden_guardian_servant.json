@@ -1,0 +1,20 @@
+{
+  "name": "荒野守卫者仆从",
+  "icon": "goety_outlands:wilden_guardian_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 4,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "栖息于严寒雪境中的荒野守卫者身披厚重棘甲，是冰原上最难缠的巨兽。如今它甘愿化作你的前排壁垒，用满身致命尖刺替主人碾碎所有胆敢靠近的强敌。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:wilden_guardian_servant",
+      "name": "荒野守卫者仆从",
+      "scale": 0.8,
+      "text": "源自苦寒之地的重装荒野仆从，防御出众并能发射尖刺反击。"
+    }
+  ]
+}

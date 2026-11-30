@@ -1,0 +1,17 @@
+{
+  "name": "Inscribed Focus",
+  "icon": "goety_outlands:inscribed_focus",
+  "category": "goety:goety_outlands/focuses",
+  "sortnum": 3,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "By engraving the runic pattern of a Source spell into a focus, you can cast that spell with the power of souls.$(br2)Place the Inscribed Focus on a Scribe’s Table. Hold a spell book or spell parchment and sneak-right-click the table to copy a valid spell into the focus. Inscribing it again replaces the previous spell. Fit the focus into a wand or staff to cast the inscribed spell. Instead of mana, each cast consumes 1 Soul Energy per point of base mana cost. Soul cost reductions do not apply."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:inscribed_focus"
+    }
+  ]
+}

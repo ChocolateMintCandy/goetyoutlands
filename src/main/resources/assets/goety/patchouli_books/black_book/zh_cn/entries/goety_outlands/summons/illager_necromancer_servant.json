@@ -1,0 +1,19 @@
+{
+  "name": "灾厄死灵法师仆从",
+  "icon": "goety_outlands:illager_necromancer_servant_spawn_egg",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "刌民们虽视你为死敌，却不得不承认他们的灾厄秘术确有独到之处。这位法师便是灾厄魔法与死灵艺术结合的禁忌产物——若叫他们知晓此事，恐怕真要对你穷追不舍了。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:illager_necromancer_servant",
+      "name": "灾厄死灵法师仆从",
+      "scale": 0.85,
+      "text": "擅长发射不祥灵魂束、唤出尖牙并召唤灾厄亡灵的死灵法师。"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +30,8 @@ public final class RunicBlackguardServant extends BlackguardServant {
             "Runic charge impact", 0.5D, AttributeModifier.Operation.ADDITION);
     private int impactTarget = -1;
     private long nextRush;
+    private static final int RUSH_BLEND_TICKS = 4;
+    private int previousRushPose, rushPose;
 
     public RunicBlackguardServant(EntityType<? extends RunicBlackguardServant> type, Level level) {
         super(type, level);
@@ -74,6 +77,20 @@ public final class RunicBlackguardServant extends BlackguardServant {
     public boolean isEarthAttuned() { return EARTH.equals(entityData.get(ATTUNEMENT)); }
     public boolean isAirAttuned() { return AIR.equals(entityData.get(ATTUNEMENT)); }
     public boolean isRushing() { return entityData.get(RUSHING); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            previousRushPose = rushPose;
+            rushPose = Mth.clamp(rushPose + (isRushing() ? 1 : -1), 0, RUSH_BLEND_TICKS);
+        }
+    }
+
+    public float rushPoseWeight(float partialTick) {
+        return Mth.lerp(Mth.clamp(partialTick, 0.0F, 1.0F), (float) previousRushPose, rushPose) / RUSH_BLEND_TICKS;
+    }
+
     boolean rushReady() { return level().getGameTime() >= nextRush; }
     void beginRush() {
         nextRush = level().getGameTime() + BlackguardRushGoal.COOLDOWN;

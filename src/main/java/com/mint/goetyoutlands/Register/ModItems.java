@@ -57,6 +57,13 @@ public final class ModItems {
     public static final RegistryObject<MagicFocus> WILDEN_GUARDIAN_FOCUS =
             ARS_ITEMS.register("wilden_guardian_focus", () -> new MagicFocus(new WildenGuardianSpell()));
 
+    public static final RegistryObject<MagicFocus> INSCRIBED_FOCUS =
+            ARS_ITEMS.register("inscribed_focus", () -> ArsFocus.create());
+
+    private static final class ArsFocus {
+        static MagicFocus create() { return new com.mint.goetyoutlands.compat.ars.InscribedFocus(); }
+    }
+
     // Do not resolve the GeckoLib-backed item when Ars is absent.
     private static final class ArsStaff {
         static DarkStaff create() { return new SpellweaverStaff(); }

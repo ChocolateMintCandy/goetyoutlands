@@ -1,0 +1,18 @@
+{
+  "name": "织咒法袍",
+  "icon": "goety_outlands:spellweaver_robe",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 1,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:spellweaver_robe",
+      "text": "你以魔源丝线与灵魂织法共同裁成这袭法袍，使两股迥异的魔力在衣褶间平稳流转。身披此袍时，你的灵魂能量将化作维系生命的纽带，让麾下的魔法学派仆从得以汲取主人的灵魂来治愈自身。"
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:spellweaver_robe"
+    }
+  ]
+}

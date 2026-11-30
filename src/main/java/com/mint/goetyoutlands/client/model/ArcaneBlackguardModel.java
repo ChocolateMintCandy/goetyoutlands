@@ -21,27 +21,42 @@ import java.util.Set;
 public final class ArcaneBlackguardModel extends BlackguardModel<RunicBlackguardServant> {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "ars_blackguard"), "main");
-    private final ModelPart head, shield;
+    private final ModelPart head, shield, waistCloth;
+    private final ModelPart[] parts;
 
     public ArcaneBlackguardModel(ModelPart root) {
         super(root);
         ModelPart torso = root.getChild("blackguard").getChild("body");
         head = torso.getChild("head");
         shield = torso.getChild("left_arm").getChild("shield");
+        waistCloth = torso.getChild("belt").getChild("cube_r1");
+        parts = root.getAllParts().toArray(ModelPart[]::new);
     }
 
     @Override
     public void setupAnim(RunicBlackguardServant mob, float stride, float amount, float age, float yaw, float pitch) {
-        if (!mob.isRushing() || mob.isDeadOrDying()) {
+        float weight = mob.isDeadOrDying() ? 0.0F : mob.rushPoseWeight(age - mob.tickCount);
+        if (weight < 1.0F) {
             super.setupAnim(mob, stride, amount, age, yaw, pitch);
-            return;
+            if (weight > 0.0F) {
+                // Rush keyframes are offsets from the bind pose, not offsets from Goety's swing.
+                for (ModelPart part : parts) {
+                    PartPose rest = part.getInitialPose();
+                    part.setPos(Mth.lerp(weight, part.x, rest.x), Mth.lerp(weight, part.y, rest.y), Mth.lerp(weight, part.z, rest.z));
+                    part.setRotation(Mth.lerp(weight, part.xRot, rest.xRot), Mth.lerp(weight, part.yRot, rest.yRot), Mth.lerp(weight, part.zRot, rest.zRot));
+                }
+            }
+        } else {
+            for (ModelPart part : parts) part.resetPose();
         }
-        root().getAllParts().forEach(ModelPart::resetPose);
-        // Use the dedicated Blockbench clip, not Goety's walk at a higher playback speed.
-        animateWalk(RUSH, stride, 1.0F, 0.95F, 1.0F);
-        head.yRot += yaw * Mth.DEG_TO_RAD;
-        head.xRot += pitch * Mth.DEG_TO_RAD;
-        shield.visible = mob.hasShield();
+        if (weight > 0.0F) {
+            animateWalk(RUSH, stride, weight, 0.95F, 1.0F);
+            head.yRot += weight * yaw * Mth.DEG_TO_RAD;
+            head.xRot += weight * pitch * Mth.DEG_TO_RAD;
+            shield.visible = mob.hasShield();
+        }
+        // Bake with a full texel for the edge UVs, but render only half a model pixel deep.
+        waistCloth.zScale = 0.5F;
     }
 
 	public static LayerDefinition createBodyLayer() {
@@ -68,7 +83,7 @@ public final class ArcaneBlackguardModel extends BlackguardModel<RunicBlackguard
 
 		PartDefinition belt = body.addOrReplaceChild("belt", CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, -3.5F));
 
-		PartDefinition cube_r1 = belt.addOrReplaceChild("cube_r1", CubeListBuilder.create().texOffs(120, 56).addBox(-2.0F, 0.0F, 0.0F, 4.0F, 8.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.0436F, 0.0F, 0.0F));
+		belt.addOrReplaceChild("cube_r1", waistClothMesh(), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.0436F, 0.0F, 0.0F));
 
 		PartDefinition armor = body.addOrReplaceChild("armor", CubeListBuilder.create().texOffs(0, 46).addBox(-2.5F, 0.0F, 0.0F, 10.0F, 12.0F, 6.0F, new CubeDeformation(0.01F))
 		.texOffs(78, 46).addBox(-2.5F, 0.0F, 0.0F, 10.0F, 12.0F, 6.0F, new CubeDeformation(0.5F)), PartPose.offset(-2.5F, -12.0F, -3.0F));
@@ -147,6 +162,21 @@ public final class ArcaneBlackguardModel extends BlackguardModel<RunicBlackguard
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
+
+    private static CubeListBuilder waistClothMesh() {
+        // Extrude the original 4x8 sprite, including its two-pixel-wide last row.
+        return CubeListBuilder.create()
+                .texOffs(120, 56).addBox(-2, 0, -0.5F, 4, 8, 0, Set.of(Direction.NORTH))
+                .texOffs(116, 56).mirror().addBox(-2, 0, 0.5F, 4, 8, 0, Set.of(Direction.SOUTH)).mirror(false)
+                .texOffs(120, 55).addBox(-2, 0, -0.5F, 0, 7, 1, Set.of(Direction.WEST))
+                .texOffs(122, 55).addBox(2, 0, -0.5F, 0, 7, 1, Set.of(Direction.EAST))
+                .texOffs(121, 62).addBox(-1, 7, -0.5F, 0, 1, 1, Set.of(Direction.WEST))
+                .texOffs(121, 62).addBox(1, 7, -0.5F, 0, 1, 1, Set.of(Direction.EAST))
+                .texOffs(119, 56).addBox(-2, 0, -0.5F, 4, 0, 1, Set.of(Direction.DOWN))
+                .texOffs(118, 62).addBox(-2, 7, -0.5F, 1, 0, 1, Set.of(Direction.UP))
+                .texOffs(121, 62).addBox(1, 7, -0.5F, 1, 0, 1, Set.of(Direction.UP))
+                .texOffs(118, 63).addBox(-1, 8, -0.5F, 2, 0, 1, Set.of(Direction.UP));
+    }
 
     private static final AnimationDefinition RUSH = AnimationDefinition.Builder.withLength(0.6F).looping()
             .addAnimation("belt", new AnimationChannel(AnimationChannel.Targets.ROTATION,
