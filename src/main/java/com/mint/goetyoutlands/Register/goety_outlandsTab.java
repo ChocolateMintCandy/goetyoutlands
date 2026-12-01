@@ -22,6 +22,7 @@ public final class goety_outlandsTab {
                         output.accept(soulJar(ModEntities.ILLAGER_NECROMANCER_SERVANT.getId()));
                         if (goety_outlands.hasArsNouveau()) {
                             output.accept(soulJar(ModEntities.ARCHMAGE_NECROMANCER_SERVANT.getId()));
+                            output.accept(ModItems.CHIMERA_SOUL_RELIC.get());
                             output.accept(ModItems.SPELLWEAVER_STAFF.get());
                             output.accept(ModItems.SPELLWEAVER_ROBE.get());
                             output.accept(ModItems.SPELLWEAVER_CIRCLET.get());
@@ -41,6 +42,7 @@ public final class goety_outlandsTab {
                             output.accept(ModItems.WILDEN_HUNTER_SERVANT_SPAWN_EGG.get());
                             output.accept(ModItems.WILDEN_STALKER_SERVANT_SPAWN_EGG.get());
                             output.accept(ModItems.WILDEN_GUARDIAN_SERVANT_SPAWN_EGG.get());
+                            output.accept(ModItems.WILDEN_CHIMERA_SERVANT_SPAWN_EGG.get());
                         }
                     })
                     .build());

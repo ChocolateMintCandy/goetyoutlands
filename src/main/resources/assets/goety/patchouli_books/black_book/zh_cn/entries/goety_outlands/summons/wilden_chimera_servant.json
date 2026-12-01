@@ -1,0 +1,25 @@
+{
+  "name": "荒野奇美拉仆从",
+  "icon": "ars_nouveau:wilden_tribute",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 5,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "荒野奇美拉集猎手之角、伏击者之翼与守卫者之刺于一身，本是凌驾于一切荒野野兽之上的狂暴霸主。如今你以黑魔法驯服了这头巨兽，令其冲锋、俯冲与漫天棘刺尽数为你所用。$(br2)若它不幸战死，其不散的残魂将凝结为奇美拉魂印。手持魂印对己方任意荒野仆从右击，即可献祭该仆从作为躯壳，令荒野奇美拉重返战场。"
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:wilden_chimera_servant",
+      "name": "荒野奇美拉仆从",
+      "scale": 0.55,
+      "text": "集三大荒野之力于一身的霸主级仆从，阵亡后会留下用于复生的奇美拉魂印。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:chimera_soul_relic",
+      "text": "荒野奇美拉仆从战死后，你会获得一枚奇美拉魂印。手持魂印，右击一只属于你的荒野猎手、伏击者或守卫者，它便会成为新的躯壳，让你忠诚的荒野奇美拉重返战场。"
+    }
+  ]
+}

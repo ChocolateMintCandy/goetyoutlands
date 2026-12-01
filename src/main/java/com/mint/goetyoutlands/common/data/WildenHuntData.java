@@ -23,6 +23,11 @@ import java.util.UUID;
 public final class WildenHuntData extends SavedData {
     public static final int HUNTER_LIMIT = 8, STALKER_LIMIT = 12, GUARDIAN_LIMIT = 8, WOLF_LIMIT = 4;
     public static final String PACK_TAG = "goety_outlands:hunt_pack";
+    public static final int CHIMERA_LIMIT = 2, REINFORCEMENT_LIMIT = 3, CHIMERA_WOLF_LIMIT = 6;
+    // Origin of a chimera's pack is independent of a black wolf's immediate Goety owner.
+    public static final String CHIMERA_PACK = "goety_outlands:chimera_pack";
+    private final Roster chimeras = new Roster();
+    private final Roster chimeraWolves = new Roster();
     private final Roster hunters = new Roster();
     private final Roster stalkers = new Roster();
     private final Roster guardians = new Roster();
@@ -42,6 +47,33 @@ public final class WildenHuntData extends SavedData {
     public Set<UUID> guardiansOf(UUID owner) { return Collections.unmodifiableSet(guardians.byOwner.get(owner)); }
     public int guardianSlots(UUID owner) { return Math.max(0, GUARDIAN_LIMIT - guardians.byOwner.get(owner).size()); }
     public int wolfSlots(UUID hunter) { return Math.max(0, WOLF_LIMIT - packs.get(hunter).size()); }
+
+    public int chimeraSlots(UUID owner) { return Math.max(0, CHIMERA_LIMIT - chimeras.byOwner.get(owner).size()); }
+
+    public boolean ownsChimera(UUID owner, UUID servant) { return owner.equals(chimeras.ownerByServant.get(servant)); }
+
+    public boolean canBindChimera(UUID servant, @Nullable UUID owner) {
+        return owner == null || owner.equals(chimeras.ownerByServant.get(servant)) || chimeraSlots(owner) > 0;
+    }
+
+    public boolean bindChimera(UUID servant, @Nullable UUID owner) {
+        if (!canBindChimera(servant, owner)) return false;
+        if (chimeras.set(servant, owner)) setDirty();
+        return true;
+    }
+
+    public int reinforcementSlots(UUID chimera) {
+        return Math.max(0, REINFORCEMENT_LIMIT - hunters.byOwner.get(chimera).size()
+                - stalkers.byOwner.get(chimera).size() - guardians.byOwner.get(chimera).size());
+    }
+
+    public int chimeraWolfSlots(UUID chimera) {
+        return Math.max(0, CHIMERA_WOLF_LIMIT - chimeraWolves.byOwner.get(chimera).size());
+    }
+
+    public void setChimeraWolf(UUID wolf, @Nullable UUID chimera) {
+        if (chimeraWolves.set(wolf, chimera)) setDirty();
+    }
 
     public void setHunterOwner(UUID hunter, @Nullable UUID owner) {
         if (hunters.set(hunter, owner)) setDirty();
@@ -99,6 +131,8 @@ public final class WildenHuntData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
+        tag.put("Chimeras", writePairs(chimeras.byOwner.entries()));
+        tag.put("ChimeraWolves", writePairs(chimeraWolves.byOwner.entries()));
         tag.put("Hunters", writePairs(hunters.byOwner.entries()));
         tag.put("Stalkers", writePairs(stalkers.byOwner.entries()));
         tag.put("Guardians", writePairs(guardians.byOwner.entries()));
@@ -120,6 +154,8 @@ public final class WildenHuntData extends SavedData {
 
     private static WildenHuntData load(CompoundTag tag) {
         WildenHuntData data = new WildenHuntData();
+        data.chimeras.load(tag.getList("Chimeras", Tag.TAG_COMPOUND));
+        data.chimeraWolves.load(tag.getList("ChimeraWolves", Tag.TAG_COMPOUND));
         data.hunters.load(tag.getList("Hunters", Tag.TAG_COMPOUND));
         data.stalkers.load(tag.getList("Stalkers", Tag.TAG_COMPOUND));
         data.guardians.load(tag.getList("Guardians", Tag.TAG_COMPOUND));

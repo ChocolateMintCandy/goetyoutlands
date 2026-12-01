@@ -8,6 +8,8 @@
   "entity.goety_outlands.archmage_necromancer_servant": "Archmage Necromancer Servant",
   "entity.goety_outlands.runic_blackguard_servant": "Arcane Blackguard",
   "entity.goety_outlands.runic_vanguard_servant": "Arcane Vanguard",
+  "entity.goety_outlands.wilden_chimera_servant": "Wilden Chimera Servant",
+  "entity.goety_outlands.wilden_chimera_spike": "Wilden Chimera Servant Spike",
   "entity.goety_outlands.wilden_hunter_servant": "Wilden Hunter Servant",
   "entity.goety_outlands.wilden_stalker_servant": "Wilden Stalker Servant",
   "entity.goety_outlands.wilden_guardian_servant": "Wilden Defender Servant",
@@ -15,6 +17,8 @@
   "entity.goety_outlands.ominous_soul_bolt": "Ominous Soul Bolt",
 
 
+  "item.goety_outlands.chimera_soul_relic": "Chimera Soul Seal",
+  "item.goety_outlands.chimera_soul_relic.bound": "Bound chimera: %s",
   "item.goety_outlands.spellweaver_staff": "Spellweaver’s Staff",
   "item.goety_outlands.spellweaver_robe": "Spellweaver’s Robe",
   "item.goety_outlands.spellweaver_circlet": "Sigilbearer’s Circlet",
@@ -26,8 +30,9 @@
   "item.goety_outlands.wilden_hunter_servant_spawn_egg": "Wilden Hunter Servant Spawn Egg",
   "item.goety_outlands.wilden_stalker_servant_spawn_egg": "Wilden Stalker Servant Spawn Egg",
   "item.goety_outlands.wilden_guardian_servant_spawn_egg": "Wilden Defender Servant Spawn Egg",
+  "item.goety_outlands.wilden_chimera_servant_spawn_egg": "Wilden Chimera Servant Spawn Egg",
   "item.goety_outlands.inscribed_focus": "Inscribed Focus",
-  "item.goety_outlands.inscribed_focus.info": "Place on a Scribe’s Table and sneak-use a spell book or spell parchment to inscribe. In a wand, each point of base mana cost uses 1 Soul Energy instead.",
+  "item.goety_outlands.inscribed_focus.info": "Place on a Scribe’s Table and sneak-use a spell book or spell parchment to inscribe. Each point of base mana cost uses 1 Soul Energy instead. The Spellweaver’s Staff adds up to two Amplify glyphs to the first effect that can accept them, at no extra cost.",
   "item.goety_outlands.inscribed_focus.blank": "No spell is inscribed on this focus.",
   "item.goety_outlands.inscribed_focus.need_souls": "Not enough Soul Energy: this spell requires %s.",
   "item.goety_outlands.wilden_hunt_focus": "Wilden Hunter Focus",

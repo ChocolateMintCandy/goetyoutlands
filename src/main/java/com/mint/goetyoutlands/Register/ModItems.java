@@ -41,6 +41,13 @@ public final class ModItems {
             ARS_ITEMS.register("wilden_guardian_servant_spawn_egg", () -> new ServantSpawnEggItem(
                     ModEntities.WILDEN_GUARDIAN_SERVANT, 0xFFFFFF, 0xFF9E00, new Item.Properties()));
 
+    public static final RegistryObject<ServantSpawnEggItem> WILDEN_CHIMERA_SERVANT_SPAWN_EGG =
+            ARS_ITEMS.register("wilden_chimera_servant_spawn_egg", () -> new ServantSpawnEggItem(
+                    ModEntities.WILDEN_CHIMERA_SERVANT, 0xC9C7BE, 0x304C40, new Item.Properties()));
+
+    public static final RegistryObject<Item> CHIMERA_SOUL_RELIC =
+            ARS_ITEMS.register("chimera_soul_relic", () -> ArsChimeraRelic.create());
+
     public static final RegistryObject<DarkStaff> SPELLWEAVER_STAFF =
             ARS_ITEMS.register("spellweaver_staff", () -> ArsStaff.create());
     public static final RegistryObject<SingleStackItem> SPELLWEAVER_ROBE =
@@ -59,6 +66,10 @@ public final class ModItems {
 
     public static final RegistryObject<MagicFocus> INSCRIBED_FOCUS =
             ARS_ITEMS.register("inscribed_focus", () -> ArsFocus.create());
+
+    private static final class ArsChimeraRelic {
+        static Item create() { return new com.mint.goetyoutlands.common.item.ChimeraSoulRelic(); }
+    }
 
     private static final class ArsFocus {
         static MagicFocus create() { return new com.mint.goetyoutlands.compat.ars.InscribedFocus(); }

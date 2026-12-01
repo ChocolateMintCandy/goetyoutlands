@@ -70,7 +70,8 @@ public final class IllagerNecromancerEvents {
                 || !(stack.getItem() instanceof ServantSpawnEggItem egg)) return null;
         EntityType<?> type = egg.getType(stack.getTag());
         if (type == ModEntities.ILLAGER_NECROMANCER_SERVANT.get()) return type;
-        return goety_outlands.hasArsNouveau() && type == ModEntities.ARCHMAGE_NECROMANCER_SERVANT.get() ? type : null;
+        if (!goety_outlands.hasArsNouveau()) return null;
+        return type == ModEntities.ARCHMAGE_NECROMANCER_SERVANT.get() || type == ModEntities.WILDEN_CHIMERA_SERVANT.get() ? type : null;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

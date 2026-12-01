@@ -8,6 +8,8 @@
   "entity.goety_outlands.archmage_necromancer_servant": "至高巫师死灵法师仆从",
   "entity.goety_outlands.runic_blackguard_servant": "秘法暗卫",
   "entity.goety_outlands.runic_vanguard_servant": "秘法先锋",
+  "entity.goety_outlands.wilden_chimera_servant": "荒野奇美拉仆从",
+  "entity.goety_outlands.wilden_chimera_spike": "荒野奇美拉仆从尖刺",
   "entity.goety_outlands.wilden_hunter_servant": "荒野猎手仆从",
   "entity.goety_outlands.wilden_stalker_servant": "荒野伏击者仆从",
   "entity.goety_outlands.wilden_guardian_servant": "荒野守卫者仆从",
@@ -15,6 +17,8 @@
   "entity.goety_outlands.ominous_soul_bolt": "不祥灵魂束",
 
 
+  "item.goety_outlands.chimera_soul_relic": "奇美拉魂印",
+  "item.goety_outlands.chimera_soul_relic.bound": "封存的奇美拉：%s",
   "item.goety_outlands.spellweaver_staff": "织咒法杖",
   "item.goety_outlands.spellweaver_robe": "织咒法袍",
   "item.goety_outlands.spellweaver_circlet": "执印之冠",
@@ -26,9 +30,10 @@
   "item.goety_outlands.wilden_hunter_servant_spawn_egg": "荒野猎手仆从刷怪蛋",
   "item.goety_outlands.wilden_stalker_servant_spawn_egg": "荒野伏击者仆从刷怪蛋",
   "item.goety_outlands.wilden_guardian_servant_spawn_egg": "荒野守卫者仆从刷怪蛋",
+  "item.goety_outlands.wilden_chimera_servant_spawn_egg": "荒野奇美拉仆从刷怪蛋",
 
   "item.goety_outlands.inscribed_focus": "铭法聚晶",
-  "item.goety_outlands.inscribed_focus.info": "放在法术抄写台上，用法术书或法术羊皮纸潜行右击以铭刻。装入魔杖后，每点基础魔耗改耗 1 点灵魂能量。",
+  "item.goety_outlands.inscribed_focus.info": "放在法术抄写台上，用法术书或法术羊皮纸潜行右击以铭刻。每点基础魔耗改耗 1 点灵魂能量。织咒法杖使首个仍可强化的效果额外获得至多两枚「强化」魔符，不增加魂耗。" ,
   "item.goety_outlands.inscribed_focus.blank": "聚晶尚未铭刻法术。",
   "item.goety_outlands.inscribed_focus.need_souls": "灵魂能量不足：此法术需要 %s 点。",
   "item.goety_outlands.wilden_hunt_focus": "荒野猎手聚晶",

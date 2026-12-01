@@ -1,6 +1,7 @@
 package com.mint.goetyoutlands.event;
 
 import com.hollingsworth.arsnouveau.common.entity.WildenGuardian;
+import com.hollingsworth.arsnouveau.common.entity.WildenChimera;
 import com.hollingsworth.arsnouveau.common.entity.WildenHunter;
 import com.hollingsworth.arsnouveau.common.entity.WildenStalker;
 import com.mint.goetyoutlands.Register.ModEntities;
@@ -22,6 +23,7 @@ public final class ModEntityEvents {
             event.put(ModEntities.RUNIC_VANGUARD_SERVANT.get(), RunicVanguardServant.setCustomAttributes().build());
             event.put(ModEntities.RUNIC_BLACKGUARD_SERVANT.get(), RunicBlackguardServant.setCustomAttributes().build());
             event.put(ModEntities.ARCHMAGE_NECROMANCER_SERVANT.get(), ArchmageNecromancerServant.setCustomAttributes().build());
+            event.put(ModEntities.WILDEN_CHIMERA_SERVANT.get(), WildenChimera.getModdedAttributes().build());
             event.put(ModEntities.WILDEN_HUNTER_SERVANT.get(), WildenHunter.getModdedAttributes().build());
             event.put(ModEntities.WILDEN_STALKER_SERVANT.get(), WildenStalker.getModdedAttributes().build());
             event.put(ModEntities.WILDEN_GUARDIAN_SERVANT.get(), WildenGuardian.getModdedAttributes().build());

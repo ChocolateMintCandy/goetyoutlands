@@ -156,7 +156,7 @@ public class WildenHunterServant extends MagicSchoolServant implements GeoEntity
         @Override
         public boolean canUse() {
             return howlCooldown == 0 && hasHowlTarget() && level() instanceof ServerLevel level
-                    && WildenHuntData.get(level).wolfSlots(getUUID()) > 0;
+                    && availableWolfSlots(WildenHuntData.get(level), getUUID(), packChimera()) > 0;
         }
 
         @Override
@@ -186,16 +186,36 @@ public class WildenHunterServant extends MagicSchoolServant implements GeoEntity
 
     private void summonPack(ServerLevel level) {
         WildenHuntData data = WildenHuntData.get(level);
-        for (int i = 0; i < 2 && data.wolfSlots(getUUID()) > 0; i++) {
-            BlackWolf wolf = ModEntityType.BLACK_WOLF.get().create(level);
-            if (wolf == null || !placeSummon(level, this, wolf)) continue;
-            wolf.setTrueOwner(this);
-            wolf.getPersistentData().putUUID(WildenHuntData.PACK_TAG, getUUID());
-            wolf.setLimitedLife(600);
-            wolf.setPersistenceRequired();
-            ForgeEventFactory.onFinalizeSpawn(wolf, level, level.getCurrentDifficultyAt(wolf.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
-            wolf.setTarget(getTarget());
-            if (level.addFreshEntity(wolf)) data.recordWolf(getUUID(), wolf.getUUID());
+        UUID chimera = packChimera();
+        for (int i = 0; i < 2; i++) summonWolf(level, this, data, chimera, 600);
+    }
+
+    @Nullable
+    private UUID packChimera() {
+        UUID owner = getOwnerId();
+        return owner != null && getPersistentData().hasUUID(WildenHuntData.CHIMERA_PACK)
+                && owner.equals(getPersistentData().getUUID(WildenHuntData.CHIMERA_PACK)) ? owner : null;
+    }
+
+    private static int availableWolfSlots(WildenHuntData data, UUID owner, @Nullable UUID chimera) {
+        return chimera == null ? data.wolfSlots(owner) : data.chimeraWolfSlots(chimera);
+    }
+
+    static void summonWolf(ServerLevel level, MagicSchoolServant caster, WildenHuntData data, @Nullable UUID chimera, int life) {
+        UUID owner = caster.getUUID();
+        if (availableWolfSlots(data, owner, chimera) == 0) return;
+        BlackWolf wolf = ModEntityType.BLACK_WOLF.get().create(level);
+        if (wolf == null || !placeSummon(level, caster, wolf)) return;
+        wolf.setTrueOwner(caster);
+        if (caster instanceof WildenHunterServant) wolf.getPersistentData().putUUID(WildenHuntData.PACK_TAG, owner);
+        if (chimera != null) wolf.getPersistentData().putUUID(WildenHuntData.CHIMERA_PACK, chimera);
+        wolf.setLimitedLife(life);
+        wolf.setPersistenceRequired();
+        ForgeEventFactory.onFinalizeSpawn(wolf, level, level.getCurrentDifficultyAt(wolf.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        wolf.setTarget(caster.getTarget());
+        if (level.addFreshEntity(wolf)) {
+            if (caster instanceof WildenHunterServant) data.recordWolf(owner, wolf.getUUID());
+            if (chimera != null) data.setChimeraWolf(wolf.getUUID(), chimera);
         }
     }
 

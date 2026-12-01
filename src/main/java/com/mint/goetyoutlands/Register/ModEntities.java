@@ -6,6 +6,8 @@ import com.hollingsworth.arsnouveau.common.entity.EntityChimeraProjectile;
 import com.mint.goetyoutlands.common.entity.RunicBlackguardServant;
 import com.mint.goetyoutlands.common.entity.RunicVanguardServant;
 import com.mint.goetyoutlands.common.entity.WildenGuardianServant;
+import com.mint.goetyoutlands.common.entity.WildenChimeraServant;
+import com.mint.goetyoutlands.common.entity.projectile.WildenChimeraSpike;
 import com.mint.goetyoutlands.common.entity.WildenHunterServant;
 import com.mint.goetyoutlands.common.entity.WildenStalkerServant;
 import com.mint.goetyoutlands.common.entity.projectile.OminousSoulBolt;
@@ -54,6 +56,12 @@ public final class ModEntities {
                     .sized(0.6F, 1.99F).clientTrackingRange(8)
                     .build(goety_outlands.MOD_ID + ":" + VANGUARD_PATH));
 
+    public static final RegistryObject<EntityType<WildenChimeraServant>> WILDEN_CHIMERA_SERVANT =
+            ARS_ENTITY_TYPES.register("wilden_chimera_servant", () -> EntityType.Builder
+                    .<WildenChimeraServant>of(WildenChimeraServant::new, MobCategory.MONSTER)
+                    .sized(2.5F, 2.25F).clientTrackingRange(10).setShouldReceiveVelocityUpdates(true)
+                    .build(goety_outlands.MOD_ID + ":wilden_chimera_servant"));
+
     private static final String HUNTER_PATH = "wilden_hunter_servant";
     public static final RegistryObject<EntityType<WildenHunterServant>> WILDEN_HUNTER_SERVANT =
             ARS_ENTITY_TYPES.register(HUNTER_PATH, () -> EntityType.Builder
@@ -79,7 +87,16 @@ public final class ModEntities {
             ARS_ENTITY_TYPES.register("wilden_guardian_spike", GuardianSpikeType::create);
 
     // The upstream arrow constructor takes EntityType<EntityChimeraProjectile>. Resolve its factory only with Ars installed.
+    public static final RegistryObject<EntityType<EntityChimeraProjectile>> WILDEN_CHIMERA_SPIKE =
+            ARS_ENTITY_TYPES.register("wilden_chimera_spike", GuardianSpikeType::chimera);
+
     private static final class GuardianSpikeType {
+        static EntityType<EntityChimeraProjectile> chimera() {
+            return EntityType.Builder.<EntityChimeraProjectile>of(WildenChimeraSpike::new, MobCategory.MISC)
+                    .clientTrackingRange(20).updateInterval(20).setShouldReceiveVelocityUpdates(true)
+                    .build(goety_outlands.MOD_ID + ":wilden_chimera_spike");
+        }
+
         static EntityType<EntityChimeraProjectile> create() {
             return EntityType.Builder.<EntityChimeraProjectile>of(WildenGuardianSpike::new, MobCategory.MISC)
                     .clientTrackingRange(20).updateInterval(20).setShouldReceiveVelocityUpdates(true)

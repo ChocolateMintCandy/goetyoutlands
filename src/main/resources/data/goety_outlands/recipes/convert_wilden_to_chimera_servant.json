@@ -1,0 +1,25 @@
+{
+  "type": "goety:ritual",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "ritual_type": "goety:convert_complete_tamed",
+  "activation_item": { "item": "ars_nouveau:wilden_tribute" },
+  "craftType": "magic",
+  "entity_to_convert": {
+    "tag": "goety_outlands:wilden_chimera_convertible",
+    "display_name": "ars_nouveau.wilden"
+  },
+  "entity_to_convert_into": "goety_outlands:wilden_chimera_servant",
+  "soulCost": 100,
+  "duration": 20,
+  "ingredients": [
+    { "item": "ars_nouveau:wilden_horn" },
+    { "item": "ars_nouveau:wilden_wing" },
+    { "item": "ars_nouveau:wilden_spike" },
+    { "item": "goety:animation_core" },
+    { "item": "ars_nouveau:conjuration_essence" },
+    { "item": "goety:ectoplasm" }
+  ],
+  "result": { "item": "goety:jei_dummy/none" }
+}

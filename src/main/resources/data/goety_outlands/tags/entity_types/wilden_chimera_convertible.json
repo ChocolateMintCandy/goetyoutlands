@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "ars_nouveau:wilden_hunter", "required": false },
+    { "id": "ars_nouveau:wilden_stalker", "required": false },
+    { "id": "ars_nouveau:wilden_guardian", "required": false }
+  ]
+}

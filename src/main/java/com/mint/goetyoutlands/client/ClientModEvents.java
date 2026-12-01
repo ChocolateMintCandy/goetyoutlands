@@ -28,6 +28,7 @@ import com.mint.goetyoutlands.client.model.IllagerNecromancerModel;
 import com.mint.goetyoutlands.client.renderer.ArchmageNecromancerRenderer;
 import com.mint.goetyoutlands.client.renderer.IllagerNecromancerRenderer;
 import com.mint.goetyoutlands.client.renderer.WildenHunterServantRenderer;
+import com.mint.goetyoutlands.client.renderer.WildenChimeraServantRenderer;
 import com.hollingsworth.arsnouveau.client.renderer.entity.ChimeraProjectileRenderer;
 import com.mint.goetyoutlands.client.renderer.WildenGuardianServantRenderer;
 import com.mint.goetyoutlands.client.renderer.WildenStalkerServantRenderer;
@@ -337,6 +338,8 @@ public final class ClientModEvents {
     // Keep the Ars/GeckoLib renderer factory out of the always-loaded event subscriber.
     private static final class WildenRendering {
         private static void register(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerEntityRenderer(ModEntities.WILDEN_CHIMERA_SERVANT.get(), WildenChimeraServantRenderer::new);
+            event.registerEntityRenderer(ModEntities.WILDEN_CHIMERA_SPIKE.get(), ChimeraProjectileRenderer::new);
             event.registerEntityRenderer(ModEntities.WILDEN_HUNTER_SERVANT.get(), WildenHunterServantRenderer::new);
             event.registerEntityRenderer(ModEntities.WILDEN_STALKER_SERVANT.get(), WildenStalkerServantRenderer::new);
             event.registerEntityRenderer(ModEntities.WILDEN_GUARDIAN_SERVANT.get(), WildenGuardianServantRenderer::new);

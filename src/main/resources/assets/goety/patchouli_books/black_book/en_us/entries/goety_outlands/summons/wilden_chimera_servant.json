@@ -1,0 +1,25 @@
+{
+  "name": "Wilden Chimera Servant",
+  "icon": "ars_nouveau:wilden_tribute",
+  "category": "goety:goety_outlands/summons",
+  "sortnum": 5,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "With a Hunter’s horns, a Stalker’s wings, and a Guardian’s spines, the Wilden Chimera once ruled all Wilden beasts. Tamed by your dark magic, it charges, dives, and rains spines at your command.$(br2)If it falls in battle, its lingering spirit forms a Chimera Soul Seal. Hold the seal and right-click any of your Wilden servants to sacrifice it as a vessel and bring the chimera back to battle."
+    },
+    {
+      "type": "patchouli:entity",
+      "entity": "goety_outlands:wilden_chimera_servant",
+      "name": "Wilden Chimera Servant",
+      "scale": 0.55,
+      "text": "This lord of the Wilden wields the powers of all three beasts. When slain, it leaves a Chimera Soul Seal that can restore it to life."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:chimera_soul_relic",
+      "text": "When your Wilden Chimera Servant falls in battle, you receive a Chimera Soul Seal. Hold the seal and right-click one of your Wilden Hunters, Stalkers, or Defenders. That servant becomes a new vessel for your loyal chimera, bringing it back into battle."
+    }
+  ]
+}

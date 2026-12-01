@@ -1,12 +1,16 @@
 package com.mint.goetyoutlands.compat.ars;
 
 import com.Polarice3.Goety.api.items.magic.IWand;
-import com.Polarice3.Goety.common.magic.Spell;
 import com.Polarice3.Goety.common.magic.SpellStat;
 import com.Polarice3.Goety.utils.SEHelper;
+import com.hollingsworth.arsnouveau.api.ArsNouveauAPI;
+import com.hollingsworth.arsnouveau.api.spell.AbstractEffect;
+import com.hollingsworth.arsnouveau.api.spell.Spell;
 import com.hollingsworth.arsnouveau.api.spell.SpellCaster;
 import com.hollingsworth.arsnouveau.api.spell.SpellContext;
 import com.hollingsworth.arsnouveau.api.spell.SpellResolver;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAmplify;
+import com.mint.goetyoutlands.Register.ModItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -15,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-final class InscribedFocusSpell extends Spell {
+final class InscribedFocusSpell extends com.Polarice3.Goety.common.magic.Spell {
     // Goety normally charges before SpellResult. Let Ars' successful-cast callback settle the actual price instead.
     @Override public int defaultSoulCost() { return 0; }
     @Override public int soulCost(LivingEntity caster, ItemStack staff) { return 0; }
@@ -49,24 +53,43 @@ final class InscribedFocusSpell extends Spell {
         SpellCaster inscription = new SpellCaster(focus.getTag()) {
             @Override
             public SpellResolver getSpellResolver(SpellContext context, Level world, LivingEntity entity, InteractionHand usedHand) {
-                return new SoulResolver(context, player);
+                // Price the inscription, not the extra glyphs in this cast's context.
+                return new SoulResolver(context, player, Math.max(0, getSpell().getCost()));
             }
         };
-        if (inscription.getSpell().getCastMethod() == null) {
+        Spell stored = inscription.getSpell();
+        if (stored.getCastMethod() == null) {
             player.displayClientMessage(Component.translatable("item.goety_outlands.inscribed_focus.blank"), true);
             return;
         }
-        inscription.castSpell(level, player, hand, Component.translatable("ars_nouveau.invalid_spell"));
+        Spell cast = staff.is(ModItems.SPELLWEAVER_STAFF.get()) ? amplifyFirstEffect(stored) : stored;
+        inscription.castSpell(level, player, hand, Component.translatable("ars_nouveau.invalid_spell"), cast);
+    }
+
+    private static Spell amplifyFirstEffect(Spell stored) {
+        var amplify = AugmentAmplify.INSTANCE;
+        if (!amplify.isEnabled()) return stored;
+        // Casting validation may ignore augment caps on existing spells. Use scribing rules for the bonus.
+        var validator = ArsNouveauAPI.getInstance().getSpellCraftingSpellValidator();
+        for (int i = 0; i < stored.recipe.size(); i++) {
+            if (!(stored.recipe.get(i) instanceof AbstractEffect effect) || !effect.isEnabled()
+                    || !effect.compatibleAugments.contains(amplify)) continue;
+            Spell candidate = stored.clone().add(amplify, 2, i + 1);
+            if (validator.validate(candidate.recipe).isEmpty()) return candidate;
+            candidate.recipe.remove(i + 1);
+            if (validator.validate(candidate.recipe).isEmpty()) return candidate;
+        }
+        return stored;
     }
 
     private static final class SoulResolver extends SpellResolver {
         private final Player player;
         private final int cost;
 
-        SoulResolver(SpellContext context, Player player) {
+        SoulResolver(SpellContext context, Player player, int cost) {
             super(context);
             this.player = player;
-            this.cost = Math.max(0, spell.getCost());
+            this.cost = cost;
         }
 
         @Override protected boolean enoughMana(LivingEntity entity) {
@@ -80,7 +103,7 @@ final class InscribedFocusSpell extends Spell {
         }
 
         @Override public SpellResolver getNewResolver(SpellContext context) {
-            SoulResolver child = new SoulResolver(context, player);
+            SoulResolver child = new SoulResolver(context, player, cost);
             child.previousResolver = this;
             return child;
         }
