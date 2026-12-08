@@ -1,0 +1,15 @@
+{
+  "type": "ars_nouveau:glyph",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "count": 1,
+  "exp": 27,
+  "inputItems": [
+    { "item": { "item": "goety:savage_tooth" } },
+    { "item": { "item": "goety:pale_steel_ingot" } },
+    { "item": { "item": "goety:pale_steel_ingot" } },
+    { "item": { "item": "goety:magic_emerald" } }
+  ],
+  "output": "goety_outlands:glyph_goety_ill"
+}

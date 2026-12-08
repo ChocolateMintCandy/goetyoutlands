@@ -1,0 +1,39 @@
+{
+  "effect": "shadow_emerge",
+  "ticks_per_frame": 1,
+  "frame_count": 42,
+  "loop": false,
+  "frame_size": [
+    48,
+    48
+  ],
+  "columns": 7,
+  "rows": 6,
+  "frame_order": "row_major",
+  "layers": [
+    {
+      "texture": "ground_shadow.png",
+      "plane": "ground",
+      "origin_px": [
+        24,
+        24
+      ]
+    },
+    {
+      "texture": "back_wisps.png",
+      "plane": "vertical_behind_entity",
+      "origin_px": [
+        24,
+        46
+      ]
+    },
+    {
+      "texture": "front_wisps.png",
+      "plane": "vertical_in_front_of_entity",
+      "origin_px": [
+        24,
+        46
+      ]
+    }
+  ]
+}

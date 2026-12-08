@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "goety_outlands:item/ten_shadows_helmet" }
+}

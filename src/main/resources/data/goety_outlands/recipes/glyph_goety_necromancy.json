@@ -1,0 +1,17 @@
+{
+  "type": "ars_nouveau:glyph",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "count": 1,
+  "exp": 27,
+  "inputItems": [
+    { "item": { "item": "goety:spirit_fabric" } },
+    { "item": { "item": "goety:grave_dust" } },
+    { "item": { "item": "goety:grave_dust" } },
+    { "item": { "item": "goety:grave_dust" } },
+    { "item": { "item": "goety:crypt_stone" } },
+    { "item": { "item": "goety:crypt_stone" } }
+  ],
+  "output": "goety_outlands:glyph_goety_necromancy"
+}

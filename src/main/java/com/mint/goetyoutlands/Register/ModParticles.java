@@ -15,5 +15,16 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> SOUL_BOLT_IMPACT =
             PARTICLES.register("ominous_soul_bolt_impact", () -> new SimpleParticleType(false));
 
+    public static final RegistryObject<SimpleParticleType> MECH_ARM_WAVE = mech("arm_wave");
+    public static final RegistryObject<SimpleParticleType> MECH_QUAD_WAVE = mech("quad_wave");
+    public static final RegistryObject<SimpleParticleType> MECH_CHIP = mech("chip");
+    public static final RegistryObject<SimpleParticleType> MECH_ENERGY_IMPACT = mech("energy_impact");
+    public static final RegistryObject<SimpleParticleType> MECH_MISSILE_RING = mech("missile_impact_ring");
+    public static final RegistryObject<SimpleParticleType> MECH_MISSILE_SHARDS = mech("missile_impact_shards");
+    public static final RegistryObject<SimpleParticleType> MECH_MISSILE_FLASH = mech("missile_impact_flash");
+    private static RegistryObject<SimpleParticleType> mech(String name) {
+        return PARTICLES.register("outlands_chimera_" + name, () -> new SimpleParticleType(false));
+    }
+
     private ModParticles() { }
 }

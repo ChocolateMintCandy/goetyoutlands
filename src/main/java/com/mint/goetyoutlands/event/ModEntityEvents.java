@@ -9,6 +9,7 @@ import com.mint.goetyoutlands.common.entity.ArchmageNecromancerServant;
 import com.mint.goetyoutlands.common.entity.IllagerNecromancerServant;
 import com.mint.goetyoutlands.common.entity.RunicBlackguardServant;
 import com.mint.goetyoutlands.common.entity.RunicVanguardServant;
+import com.mint.goetyoutlands.common.entity.OutlandsChimera;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,6 +19,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class ModEntityEvents {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(ModEntities.OUTLANDS_CHIMERA.get(), OutlandsChimera.attributes().build());
         event.put(ModEntities.ILLAGER_NECROMANCER_SERVANT.get(), IllagerNecromancerServant.setCustomAttributes().build());
         if (goety_outlands.hasArsNouveau()) {
             event.put(ModEntities.RUNIC_VANGUARD_SERVANT.get(), RunicVanguardServant.setCustomAttributes().build());

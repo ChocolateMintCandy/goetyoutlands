@@ -1,6 +1,7 @@
 package com.mint.goetyoutlands.Register;
 
 import com.mint.goetyoutlands.common.entity.ArchmageNecromancerServant;
+import com.mint.goetyoutlands.common.shadow.ShadowEmergence;
 import com.mint.goetyoutlands.common.entity.IllagerNecromancerServant;
 import com.hollingsworth.arsnouveau.common.entity.EntityChimeraProjectile;
 import com.mint.goetyoutlands.common.entity.RunicBlackguardServant;
@@ -11,6 +12,9 @@ import com.mint.goetyoutlands.common.entity.projectile.WildenChimeraSpike;
 import com.mint.goetyoutlands.common.entity.WildenHunterServant;
 import com.mint.goetyoutlands.common.entity.WildenStalkerServant;
 import com.mint.goetyoutlands.common.entity.projectile.OminousSoulBolt;
+import com.mint.goetyoutlands.common.entity.OutlandsChimera;
+import com.mint.goetyoutlands.common.entity.projectile.OutlandsChimeraEnergyBolt;
+import com.mint.goetyoutlands.common.entity.projectile.OutlandsChimeraMissile;
 import com.mint.goetyoutlands.common.entity.projectile.WildenGuardianSpike;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.world.entity.EntityType;
@@ -24,6 +28,21 @@ public final class ModEntities {
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, goety_outlands.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ARS_ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, goety_outlands.MOD_ID);
+
+    public static final RegistryObject<EntityType<ShadowEmergence>> SHADOW_EMERGENCE = ENTITY_TYPES.register("shadow_emergence",
+            () -> EntityType.Builder.<ShadowEmergence>of(ShadowEmergence::new, MobCategory.MISC).sized(0.1F, 0.1F)
+                    .noSave().noSummon().clientTrackingRange(10).updateInterval(20).build(goety_outlands.MOD_ID + ":shadow_emergence"));
+
+    public static final RegistryObject<EntityType<OutlandsChimera>> OUTLANDS_CHIMERA = ENTITY_TYPES.register("outlands_chimera",
+            () -> EntityType.Builder.of(OutlandsChimera::new, MobCategory.MONSTER).sized(10.0F, 6.5F)
+                    .clientTrackingRange(12).updateInterval(1).build(goety_outlands.MOD_ID + ":outlands_chimera"));
+    public static final RegistryObject<EntityType<OutlandsChimeraEnergyBolt>> OUTLANDS_CHIMERA_BOLT = ENTITY_TYPES.register("outlands_chimera_energy_bolt",
+            () -> EntityType.Builder.<OutlandsChimeraEnergyBolt>of(OutlandsChimeraEnergyBolt::new, MobCategory.MISC).sized(.25F, .25F)
+                    .clientTrackingRange(10).updateInterval(1).setShouldReceiveVelocityUpdates(true).build(goety_outlands.MOD_ID + ":outlands_chimera_energy_bolt"));
+
+    public static final RegistryObject<EntityType<OutlandsChimeraMissile>> OUTLANDS_CHIMERA_MISSILE = ENTITY_TYPES.register("outlands_chimera_missile",
+            () -> EntityType.Builder.<OutlandsChimeraMissile>of(OutlandsChimeraMissile::new, MobCategory.MISC).sized(.25F,.25F)
+                    .clientTrackingRange(10).updateInterval(3).build(goety_outlands.MOD_ID + ":outlands_chimera_missile"));
 
     private static final String ARCHMAGE_PATH = "archmage_necromancer_servant";
     public static final String ARCHMAGE_NECROMANCER_SERVANT_ID = goety_outlands.MOD_ID + ":" + ARCHMAGE_PATH;

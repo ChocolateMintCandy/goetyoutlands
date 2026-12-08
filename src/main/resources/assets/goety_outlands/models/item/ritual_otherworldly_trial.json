@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "goety_outlands:item/ritual_otherworldly_trial"
+  }
+}

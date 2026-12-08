@@ -19,7 +19,7 @@
     {
       "type": "patchouli:spotlight",
       "item": "goety_outlands:chimera_soul_relic",
-      "text": "When your Wilden Chimera Servant falls in battle, you receive a Chimera Soul Seal. Hold the seal and right-click one of your Wilden Hunters, Stalkers, or Defenders. That servant becomes a new vessel for your loyal chimera, bringing it back into battle."
+      "text": "When your Wilden Chimera Servant dies, you receive a Chimera Soul Seal. Wait 60 seconds from its death, then hold the seal and right-click one of your Wilden Hunters, Stalkers, or Defenders. It becomes a new vessel for your chimera’s return to battle."
     }
   ]
 }

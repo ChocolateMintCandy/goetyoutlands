@@ -1,0 +1,48 @@
+{
+  "unit": "blocks",
+  "profile": "zombie_servant_preview",
+  "ground_plane_size_xz": [
+    2.34,
+    2.34
+  ],
+  "upright_plane_size_wh": [
+    2.34,
+    3.0
+  ],
+  "relative_to_viewer_positive_toward_camera": {
+    "back_wisps": -0.3,
+    "front_wisps": 0.25
+  },
+  "upright_baseline_y_above_ground": 0.009,
+  "sample_filter": "nearest",
+  "draw_order": [
+    "ground_shadow",
+    "back_wisps",
+    "servant",
+    "front_wisps"
+  ],
+  "appearance_y_offset": {
+    "ticks": [
+      0,
+      6,
+      12,
+      18,
+      25,
+      32,
+      36,
+      41
+    ],
+    "values": [
+      -2.21,
+      -2.21,
+      -1.63,
+      -1.18,
+      -0.52,
+      -0.09,
+      0,
+      0
+    ],
+    "interpolation": "smoothstep_per_segment",
+    "clip_below_world_ground": true
+  }
+}

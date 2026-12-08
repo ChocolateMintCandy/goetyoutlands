@@ -6,11 +6,14 @@ import com.Polarice3.Goety.common.items.magic.DarkStaff;
 import com.Polarice3.Goety.common.items.magic.MagicFocus;
 import com.mint.goetyoutlands.common.item.SpellweaverGarb;
 import com.mint.goetyoutlands.common.item.SpellweaverStaff;
+import com.mint.goetyoutlands.common.item.TenShadowsArmorItem;
 import com.mint.goetyoutlands.common.magic.WildenGuardianSpell;
 import com.mint.goetyoutlands.common.magic.WildenHuntSpell;
 import com.mint.goetyoutlands.common.magic.WildenStalkerSpell;
 import com.mint.goetyoutlands.goety_outlands;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -20,6 +23,24 @@ public final class ModItems {
             DeferredRegister.create(ForgeRegistries.ITEMS, goety_outlands.MOD_ID);
     public static final DeferredRegister<Item> ARS_ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, goety_outlands.MOD_ID);
+
+    public static final RegistryObject<ForgeSpawnEggItem> OUTLANDS_CHIMERA_SPAWN_EGG =
+            ITEMS.register("outlands_chimera_spawn_egg", () -> new ForgeSpawnEggItem(
+                    ModEntities.OUTLANDS_CHIMERA, 0x1E202B, 0xD685FF, new Item.Properties()));
+
+    public static final RegistryObject<Item> CHIMERA_CORE =
+            ITEMS.register("chimera_core", () -> new Item(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> OUTLANDS_SHARD =
+            ITEMS.register("outlands_shard", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> SHADOWBOUND_INGOT =
+            ITEMS.register("shadowbound_ingot", () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<ArmorItem> TEN_SHADOWS_HELMET = tenShadowsArmor(ArmorItem.Type.HELMET);
+    public static final RegistryObject<ArmorItem> TEN_SHADOWS_CHESTPLATE = tenShadowsArmor(ArmorItem.Type.CHESTPLATE);
+    public static final RegistryObject<ArmorItem> TEN_SHADOWS_LEGGINGS = tenShadowsArmor(ArmorItem.Type.LEGGINGS);
+    public static final RegistryObject<ArmorItem> TEN_SHADOWS_BOOTS = tenShadowsArmor(ArmorItem.Type.BOOTS);
 
     public static final RegistryObject<ServantSpawnEggItem> ILLAGER_NECROMANCER_SERVANT_SPAWN_EGG =
             ITEMS.register("illager_necromancer_servant_spawn_egg", () -> new ServantSpawnEggItem(
@@ -45,6 +66,9 @@ public final class ModItems {
             ARS_ITEMS.register("wilden_chimera_servant_spawn_egg", () -> new ServantSpawnEggItem(
                     ModEntities.WILDEN_CHIMERA_SERVANT, 0xC9C7BE, 0x304C40, new Item.Properties()));
 
+    public static final RegistryObject<Item> OTHERWORLDLY_TRIAL_TABLET =
+            ARS_ITEMS.register("ritual_otherworldly_trial", () -> com.mint.goetyoutlands.compat.ars.OtherworldlyTrialRitual.createTablet());
+
     public static final RegistryObject<Item> CHIMERA_SOUL_RELIC =
             ARS_ITEMS.register("chimera_soul_relic", () -> ArsChimeraRelic.create());
 
@@ -66,6 +90,11 @@ public final class ModItems {
 
     public static final RegistryObject<MagicFocus> INSCRIBED_FOCUS =
             ARS_ITEMS.register("inscribed_focus", () -> ArsFocus.create());
+
+    private static RegistryObject<ArmorItem> tenShadowsArmor(ArmorItem.Type type) {
+        return ITEMS.register("ten_shadows_" + type.getName(),
+                () -> new TenShadowsArmorItem(TenShadowsArmorMaterial.INSTANCE, type, new Item.Properties()));
+    }
 
     private static final class ArsChimeraRelic {
         static Item create() { return new com.mint.goetyoutlands.common.item.ChimeraSoulRelic(); }

@@ -20,12 +20,21 @@ public final class goety_outlandsTab {
                             : com.Polarice3.Goety.common.items.ModItems.SOUL_JAR.get().getDefaultInstance())
                     .displayItems((params, output) -> {
                         output.accept(soulJar(ModEntities.ILLAGER_NECROMANCER_SERVANT.getId()));
+                        output.accept(ModItems.OUTLANDS_CHIMERA_SPAWN_EGG.get());
+                        output.accept(ModItems.CHIMERA_CORE.get());
+                        output.accept(ModItems.OUTLANDS_SHARD.get());
+                        output.accept(ModItems.SHADOWBOUND_INGOT.get());
+                        output.accept(ModItems.TEN_SHADOWS_HELMET.get());
+                        output.accept(ModItems.TEN_SHADOWS_CHESTPLATE.get());
+                        output.accept(ModItems.TEN_SHADOWS_LEGGINGS.get());
+                        output.accept(ModItems.TEN_SHADOWS_BOOTS.get());
                         if (goety_outlands.hasArsNouveau()) {
                             output.accept(soulJar(ModEntities.ARCHMAGE_NECROMANCER_SERVANT.getId()));
                             output.accept(ModItems.CHIMERA_SOUL_RELIC.get());
                             output.accept(ModItems.SPELLWEAVER_STAFF.get());
                             output.accept(ModItems.SPELLWEAVER_ROBE.get());
                             output.accept(ModItems.SPELLWEAVER_CIRCLET.get());
+                            output.accept(ModItems.OTHERWORLDLY_TRIAL_TABLET.get());
                         }
                     })
                     .build());

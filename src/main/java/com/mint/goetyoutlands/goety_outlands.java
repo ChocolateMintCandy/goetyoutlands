@@ -3,8 +3,11 @@ package com.mint.goetyoutlands;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.Register.ModItems;
 import com.mint.goetyoutlands.Register.ModParticles;
+import com.mint.goetyoutlands.Register.ModSounds;
 import com.mint.goetyoutlands.Register.goety_outlandsTab;
 import com.mint.goetyoutlands.compat.ars.ArchmageArsCombat;
+import com.mint.goetyoutlands.compat.ars.GoetySchoolGlyphs;
+import com.mint.goetyoutlands.compat.ars.OtherworldlyTrialRitual;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Blocks;
@@ -42,8 +45,10 @@ public class goety_outlands
         if (hasArsNouveau()) {
             ModEntities.ARS_ENTITY_TYPES.register(modEventBus);
             ModItems.ARS_ITEMS.register(modEventBus);
+            GoetySchoolGlyphs.register(modEventBus);
         }
         ModParticles.PARTICLES.register(modEventBus);
+        ModSounds.SOUNDS.register(modEventBus);
         goety_outlandsTab.CREATIVE_MODE_TABS.register(modEventBus);
 
         // Register the commonSetup method for modloading
@@ -66,6 +71,7 @@ public class goety_outlands
     private void commonSetup(final FMLCommonSetupEvent event)
     {
         if (hasArsNouveau()) {
+            OtherworldlyTrialRitual.register();
             event.enqueueWork(ArchmageArsCombat::registerDamageModifier);
         }
 

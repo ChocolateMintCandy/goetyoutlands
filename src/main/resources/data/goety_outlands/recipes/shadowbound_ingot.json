@@ -1,0 +1,9 @@
+{
+  "type": "goety:brazier",
+  "soulCost": 250,
+  "ingredients": [
+    { "item": "goety:dark_ingot" },
+    { "item": "goety_outlands:outlands_shard" }
+  ],
+  "result": { "item": "goety_outlands:shadowbound_ingot", "count": 1 }
+}

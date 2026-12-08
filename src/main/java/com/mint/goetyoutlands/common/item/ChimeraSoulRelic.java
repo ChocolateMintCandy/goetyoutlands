@@ -5,7 +5,10 @@ import com.hollingsworth.arsnouveau.setup.registry.ModEntities;
 import com.mint.goetyoutlands.common.data.ChimeraSoulData;
 import com.mint.goetyoutlands.common.data.WildenHuntData;
 import com.mint.goetyoutlands.common.entity.WildenChimeraServant;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,9 +31,29 @@ public final class ChimeraSoulRelic extends Item {
 
     @Override public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> text, TooltipFlag flags) {
         CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains("Name")) {
+        if (tag == null) return;
+        if (tag.contains(ChimeraSoulData.OWNER_NAME, Tag.TAG_STRING)) {
+            text.add(Component.translatable(getDescriptionId() + ".owner", tag.getString(ChimeraSoulData.OWNER_NAME)).withStyle(ChatFormatting.GRAY));
+        }
+        if (tag.contains("Name")) {
             Component name = Component.Serializer.fromJson(tag.getString("Name"));
             if (name != null) text.add(Component.translatable(getDescriptionId() + ".bound", name));
+        }
+    }
+
+    public static int remainingDisplayTicks(ItemStack stack, @Nullable Level level) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || level == null) return 0;
+        long remaining = tag.getLong(ChimeraSoulData.REVIVE_AT) - level.getGameTime();
+        return (int) Math.max(0L, Math.min(ChimeraSoulData.REVIVAL_DELAY_TICKS, remaining));
+    }
+
+    @Override public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (!(holder instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
+        CompoundTag tag = stack.getTag();
+        if (tag != null && tag.hasUUID("Seal") && (!tag.contains(ChimeraSoulData.OWNER_NAME, Tag.TAG_STRING)
+                || !tag.contains(ChimeraSoulData.REVIVE_AT, Tag.TAG_LONG))) {
+            ChimeraSoulData.get(player.serverLevel()).restoreSealDisplay(player, stack);
         }
     }
 
@@ -49,7 +72,7 @@ public final class ChimeraSoulRelic extends Item {
         if (!target.isAlive() || target.level() != level || player.isSpectator()) return false;
         UUID owner = player.getUUID();
         ChimeraSoulData ledger = ChimeraSoulData.get(level);
-        CompoundTag soul = ledger.find(owner, seal);
+        CompoundTag soul = ledger.findReadyToRevive(player, seal);
         if (soul == null) return false;
         UUID id = soul.getUUID("Chimera");
         WildenHuntData roster = WildenHuntData.get(level);
@@ -62,7 +85,7 @@ public final class ChimeraSoulRelic extends Item {
         var box = revived.getBoundingBox();
         if (box.minY < level.getMinBuildHeight() || box.maxY > level.getMaxBuildHeight()
                 || !level.getWorldBorder().isWithinBounds(box) || !level.noCollision(target, box)) return false;
-        // Same-tick revival is legal. Only retire the original corpse, never a living duplicate.
+        // Only retire the original corpse, never a living duplicate.
         for (ServerLevel dimension : level.getServer().getAllLevels()) {
             Entity previous = dimension.getEntity(id);
             if (previous == null) continue;
@@ -77,6 +100,7 @@ public final class ChimeraSoulRelic extends Item {
         if (!level.addFreshEntity(revived)) return false;
         ledger.redeemed(id);
         target.discard();
+        MainShadows.forgetOriginal(level, target.getUUID());
         seal.shrink(1);
         revived.spawnAnim();
         return true;

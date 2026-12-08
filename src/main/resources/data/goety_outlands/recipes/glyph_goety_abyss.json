@@ -1,0 +1,16 @@
+{
+  "type": "ars_nouveau:glyph",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "count": 1,
+  "exp": 27,
+  "inputItems": [
+    { "item": { "item": "minecraft:heart_of_the_sea" } },
+    { "item": { "item": "goety:overgrown_roots" } },
+    { "item": { "item": "goety:overgrown_roots" } },
+    { "item": { "item": "goety:venomous_fang" } },
+    { "item": { "item": "goety:chill_fabric" } }
+  ],
+  "output": "goety_outlands:glyph_goety_abyss"
+}

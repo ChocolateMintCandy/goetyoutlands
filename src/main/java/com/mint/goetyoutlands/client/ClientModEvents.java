@@ -14,6 +14,9 @@ import com.mint.goetyoutlands.Register.ModParticles;
 import com.mint.goetyoutlands.Register.goety_outlandsTab;
 import com.mint.goetyoutlands.client.model.ArcaneBlackguardModel;
 import com.mint.goetyoutlands.client.model.SpellweaverGarbsModel;
+import com.mint.goetyoutlands.client.model.TenShadowsArmorModel;
+import com.mint.goetyoutlands.client.renderer.TenShadowsArmorRenderer;
+import com.mint.goetyoutlands.client.renderer.TenShadowsAfterimages;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -22,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.mint.goetyoutlands.client.renderer.OminousSoulBoltRenderer;
+import com.mint.goetyoutlands.client.renderer.OutlandsChimeraRenderer;
+import com.mint.goetyoutlands.client.renderer.OutlandsChimeraParticle;
 import com.mint.goetyoutlands.client.renderer.SpellweaverStaffView;
 import com.mint.goetyoutlands.client.model.ArchmageNecromancerModel;
 import com.mint.goetyoutlands.client.model.IllagerNecromancerModel;
@@ -53,6 +58,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -157,6 +163,9 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(IllagerNecromancerModel.LAYER_LOCATION, IllagerNecromancerModel::createBodyLayer);
+        for (ArmorItem.Type type : ArmorItem.Type.values()) {
+            event.registerLayerDefinition(TenShadowsArmorModel.layer(type), () -> TenShadowsArmorModel.createLayer(type));
+        }
         if (goety_outlands.hasArsNouveau()) {
             event.registerLayerDefinition(ArchmageNecromancerModel.LAYER_LOCATION, ArchmageNecromancerModel::createBodyLayer);
             event.registerLayerDefinition(ArcaneBlackguardModel.LAYER_LOCATION, ArcaneBlackguardModel::createBodyLayer);
@@ -166,7 +175,17 @@ public final class ClientModEvents {
     }
 
     @SubscribeEvent
+    public static void bakeTenShadowsArmor(EntityRenderersEvent.AddLayers event) {
+        TenShadowsArmorRenderer.INSTANCE.bake(event.getEntityModels());
+        TenShadowsAfterimages.addPlayerLayers(event);
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.SHADOW_EMERGENCE.get(), com.mint.goetyoutlands.client.renderer.shadow.ShadowEmergeRenderer::new);
+        event.registerEntityRenderer(ModEntities.OUTLANDS_CHIMERA.get(), OutlandsChimeraRenderer::new);
+        event.registerEntityRenderer(ModEntities.OUTLANDS_CHIMERA_BOLT.get(), OutlandsChimeraRenderer.Bolt::new);
+        event.registerEntityRenderer(ModEntities.OUTLANDS_CHIMERA_MISSILE.get(), OutlandsChimeraRenderer.Missile::new);
         event.registerEntityRenderer(ModEntities.ILLAGER_NECROMANCER_SERVANT.get(), IllagerNecromancerRenderer::new);
         if (goety_outlands.hasArsNouveau()) {
             event.registerEntityRenderer(ModEntities.ARCHMAGE_NECROMANCER_SERVANT.get(), ArchmageNecromancerRenderer::new);
@@ -179,6 +198,13 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.MECH_ARM_WAVE.get(), s -> OutlandsChimeraParticle.provider(s, OutlandsChimeraParticle.Kind.ARM));
+        event.registerSpriteSet(ModParticles.MECH_QUAD_WAVE.get(), s -> OutlandsChimeraParticle.provider(s, OutlandsChimeraParticle.Kind.QUAD));
+        event.registerSpriteSet(ModParticles.MECH_CHIP.get(), s -> OutlandsChimeraParticle.provider(s, OutlandsChimeraParticle.Kind.CHIP));
+        event.registerSpriteSet(ModParticles.MECH_ENERGY_IMPACT.get(), s -> OutlandsChimeraParticle.provider(s, OutlandsChimeraParticle.Kind.ENERGY));
+        event.registerSpriteSet(ModParticles.MECH_MISSILE_RING.get(), s -> OutlandsChimeraParticle.provider(s, OutlandsChimeraParticle.Kind.MISSILE_RING));
+        event.registerSpriteSet(ModParticles.MECH_MISSILE_SHARDS.get(), s -> OutlandsChimeraParticle.provider(s, OutlandsChimeraParticle.Kind.MISSILE_SHARDS));
+        event.registerSpriteSet(ModParticles.MECH_MISSILE_FLASH.get(), s -> OutlandsChimeraParticle.provider(s, OutlandsChimeraParticle.Kind.MISSILE_FLASH));
         event.registerSpriteSet(ModParticles.SOUL_BOLT_TRAIL.get(), SummonTrailParticle.Provider::new);
         event.registerSpriteSet(ModParticles.SOUL_BOLT_IMPACT.get(), AdditiveSpellParticle.AlphaProvider::new);
     }

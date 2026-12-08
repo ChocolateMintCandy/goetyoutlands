@@ -1,0 +1,16 @@
+{
+  "type": "ars_nouveau:glyph",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "count": 1,
+  "exp": 27,
+  "inputItems": [
+    { "item": { "item": "goety:corpse_blossom" } },
+    { "item": { "item": "goety:quick_growing_seed" } },
+    { "item": { "item": "goety:quick_growing_seed" } },
+    { "item": { "item": "goety:quick_growing_seed" } },
+    { "item": { "item": "goety:spider_egg" } }
+  ],
+  "output": "goety_outlands:glyph_goety_wild"
+}

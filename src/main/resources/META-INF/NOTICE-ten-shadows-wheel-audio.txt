@@ -1,0 +1,11 @@
+﻿十影法轮转动音效
+
+文件  ten_shadows_wheel_turn.ogg
+原作  MAGSpel_Dark Magic Wand Spell Cast 006_GMcM_FS1DM
+作者  Bisqo
+出处  https://freesound.org/people/Bisqo/sounds/855441/
+许可  Creative Commons Attribution 4.0 International (CC BY 4.0)
+许可链接  https://creativecommons.org/licenses/by/4.0/
+
+本文件由 Freesound 提供的高清试听音频转制。将声道混合为单声道并编码为 Ogg Vorbis，供游戏内定位播放。保留完整时长、原速与原音高。
+此音效按 CC BY 4.0 分发。模组代码的 MIT 许可不改变该音效的许可。随模组分发时请保留以上署名、来源、许可及修改说明。

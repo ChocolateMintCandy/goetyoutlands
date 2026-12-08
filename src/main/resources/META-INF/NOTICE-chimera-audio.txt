@@ -1,0 +1,17 @@
+Otherworldly Automaton: Chimera — audio credits
+
+“02 - Sci-Fi Minigun Automatic Gunfire - Heavy Gatling Gun Loop” by Tommaso Motteran (Freesound: TommasoMotteran).
+Source: https://freesound.org/people/TommasoMotteran/sounds/881804/
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+Author-credited sources: https://freesound.org/people/craigsmith/sounds/675955/ and https://freesound.org/people/Nox_Sound/sounds/490309/
+Preview: https://cdn.freesound.org/previews/881/881804_18681946-hq.mp3
+
+Changes for this distribution: the supplied HQ MP3 preview was downmixed from stereo to mono and re-encoded as Ogg Vorbis for positional playback. The game gates the sound to each sweep. This audio is distributed under CC BY 4.0, not under the project's code license.
+
+All other Chimera weapon and movement sounds reference audio from the required Goety mod. Those recordings are not included in this JAR.
+
+Battle music: “Determined Pursuit (epic orchestra loop)” by Emma_MA.
+Source: https://opengameart.org/node/70268
+Public domain dedication: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+The supplied Ogg Vorbis conversion of the original WAV loop is included unchanged (stereo, 44.1 kHz).

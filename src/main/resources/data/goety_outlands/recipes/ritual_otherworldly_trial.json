@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "ingredients": [
+    { "item": "ars_nouveau:purple_archwood_log" },
+    { "item": "minecraft:lapis_block" },
+    { "item": "minecraft:ender_eye" },
+    { "item": "goety:ectoplasm" }
+  ],
+  "result": { "item": "goety_outlands:ritual_otherworldly_trial", "count": 1 }
+}

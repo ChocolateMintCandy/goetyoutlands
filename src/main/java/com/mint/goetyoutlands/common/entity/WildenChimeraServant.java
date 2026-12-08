@@ -8,6 +8,7 @@ import com.hollingsworth.arsnouveau.client.particle.ParticleUtil;
 import com.hollingsworth.arsnouveau.common.entity.WildenChimera;
 import com.mint.goetyoutlands.common.data.ChimeraSoulData;
 import com.mint.goetyoutlands.common.data.WildenHuntData;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -37,6 +38,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 public final class WildenChimeraServant extends MagicSchoolServant implements GeoEntity {
     public static final int WINGS = 1, HORNS = 2, SPIKES = 4;
@@ -209,6 +211,16 @@ public final class WildenChimeraServant extends MagicSchoolServant implements Ge
     @Override public void setLifespan(int ignored) { super.setLifespan(0); }
     @Override public boolean hasLifespan() { return false; }
 
+    @Override public void tryKill(Player player) {
+        if (level().isClientSide) return;
+        if (getKillChance() <= 0) warnKill(player);
+        else super.tryKill(player);
+    }
+
+    @Override public Predicate<Entity> summonPredicate() {
+        return e -> e instanceof WildenChimeraServant && !MainShadows.isAnyShadow(e);
+    }
+
     @Override public int getSummonLimit(LivingEntity owner) {
         // The altar counts loaded servants; a full persistent roster must also reject conversion.
         if (owner != null && level() instanceof ServerLevel level
@@ -216,12 +228,18 @@ public final class WildenChimeraServant extends MagicSchoolServant implements Ge
         return WildenHuntData.CHIMERA_LIMIT;
     }
 
+    // A shadow still needs a Goety owner for its AI, but never a real servant slot.
+    private boolean updateRealSlot(@Nullable UUID owner) {
+        return !isAddedToWorld() || !(level() instanceof ServerLevel level) || MainShadows.isAnyShadow(this)
+                || WildenHuntData.get(level).bindChimera(getUUID(), owner);
+    }
+
     @Override public void onAddedToWorld() {
         super.onAddedToWorld();
-        if (isAlive() && level() instanceof ServerLevel level && !WildenHuntData.get(level).bindChimera(getUUID(), getOwnerId())) removeTrueOwner();
+        if (isAlive() && !updateRealSlot(getOwnerId())) removeTrueOwner();
     }
     @Override public void setOwnerId(@Nullable UUID owner) {
-        if (isAddedToWorld() && isAlive() && level() instanceof ServerLevel level && !WildenHuntData.get(level).bindChimera(getUUID(), owner)) return;
+        if (isAlive() && !updateRealSlot(owner)) return;
         super.setOwnerId(owner);
     }
     @Override public void setOwnerClientId(int id) {
@@ -235,17 +253,14 @@ public final class WildenChimeraServant extends MagicSchoolServant implements Ge
         boolean alreadyDead = dead;
         super.die(source);
         // Goety dismiss/tryKill uses lethal damage too. A cancelled death must not issue a seal.
-        if (!alreadyDead && dead && isAddedToWorld() && level() instanceof ServerLevel level) {
-            releaseSlot();
+        if (!alreadyDead && dead && isAddedToWorld() && level() instanceof ServerLevel level && !MainShadows.isAnyShadow(this)) {
+            updateRealSlot(null);
             ChimeraSoulData.returnSoul(level, this);
         }
     }
     @Override public void remove(RemovalReason reason) {
-        if (!dead && reason.shouldDestroy()) releaseSlot();
+        if (!dead && reason.shouldDestroy()) updateRealSlot(null);
         super.remove(reason);
-    }
-    private void releaseSlot() {
-        if (isAddedToWorld() && level() instanceof ServerLevel level) WildenHuntData.get(level).bindChimera(getUUID(), null);
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {

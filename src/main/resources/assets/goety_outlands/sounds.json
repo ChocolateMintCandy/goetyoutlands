@@ -1,0 +1,68 @@
+{
+  "ten_shadows.wheel_turn": {
+    "sounds": ["goety_outlands:ten_shadows_wheel_turn"]
+  },
+  "outlands_chimera.battle_music": {
+    "sounds": [{"name": "goety_outlands:music/determined_pursuit_loop", "stream": true}]
+  },
+  "outlands_chimera.laser": {
+    "subtitle": "subtitles.goety_outlands.chimera.laser",
+    "sounds": [{"name": "goety:spell/corrupt_beam_loop1", "attenuation_distance": 48}]
+  },
+  "outlands_chimera.machine_gun": {
+    "subtitle": "subtitles.goety_outlands.chimera.machine_gun",
+    "sounds": [{"name": "goety_outlands:outlands_chimera/machine_gun", "attenuation_distance": 48}]
+  },
+  "outlands_chimera.energy_shot": {
+    "subtitle": "subtitles.goety_outlands.chimera.energy_shot",
+    "sounds": [
+      {"name": "goety:spell/hell_blast_shoot1", "attenuation_distance": 48},
+      {"name": "goety:spell/hell_blast_shoot2", "attenuation_distance": 48},
+      {"name": "goety:spell/hell_blast_shoot3", "attenuation_distance": 48}
+    ]
+  },
+  "outlands_chimera.missile_launch": {
+    "subtitle": "subtitles.goety_outlands.chimera.missile_launch",
+    "sounds": [{"name": "goety:flame_construct/blast_jump", "attenuation_distance": 48}]
+  },
+  "outlands_chimera.missile_impact": {
+    "subtitle": "subtitles.goety_outlands.chimera.missile_impact",
+    "sounds": [
+      {"name": "goety:item/mine_explode1", "attenuation_distance": 48},
+      {"name": "goety:item/mine_explode2", "attenuation_distance": 48},
+      {"name": "goety:item/mine_explode3", "attenuation_distance": 48},
+      {"name": "goety:item/mine_explode4", "attenuation_distance": 48}
+    ]
+  },
+  "outlands_chimera.quad_flame": {
+    "subtitle": "subtitles.goety_outlands.chimera.quad_flame",
+    "sounds": [{"name": "goety:flame_construct/flame_loop", "attenuation_distance": 48}]
+  },
+  "outlands_chimera.quad_impact": {
+    "subtitle": "subtitles.goety_outlands.chimera.quad_impact",
+    "sounds": [{"name": "goety:redstone_monstrosity/smash", "attenuation_distance": 48}]
+  },
+  "outlands_chimera.arm_impact": {
+    "subtitle": "subtitles.goety_outlands.chimera.arm_impact",
+    "sounds": [
+      {"name": "goety:random/shield_debris_impact1", "attenuation_distance": 48},
+      {"name": "goety:random/shield_debris_impact2", "attenuation_distance": 48},
+      {"name": "goety:random/shield_debris_impact3", "attenuation_distance": 48},
+      {"name": "goety:random/shield_debris_impact4", "attenuation_distance": 48}
+    ]
+  },
+  "outlands_chimera.arm_impale": {
+    "subtitle": "subtitles.goety_outlands.chimera.arm_impale",
+    "sounds": [{"name": "goety:spell/impale", "attenuation_distance": 32}]
+  },
+  "outlands_chimera.step": {
+    "subtitle": "subtitles.goety_outlands.chimera.step",
+    "sounds": [
+      {"name": "goety:redstone_golem/step1", "attenuation_distance": 32},
+      {"name": "goety:redstone_golem/step2", "attenuation_distance": 32},
+      {"name": "goety:redstone_golem/step3", "attenuation_distance": 32},
+      {"name": "goety:redstone_golem/step4", "attenuation_distance": 32},
+      {"name": "goety:redstone_golem/step5", "attenuation_distance": 32}
+    ]
+  }
+}

@@ -22,6 +22,10 @@ import java.util.UUID;
 
 /** One outstanding life per servant. The item is a receipt, not an entity NBT container. */
 public final class ChimeraSoulData extends SavedData {
+    public static final int REVIVAL_DELAY_TICKS = 60 * 20;
+    public static final String REVIVE_AT = "ReviveAt";
+    public static final String OWNER_NAME = "owner_name";
+
     private final Map<UUID, CompoundTag> souls = new HashMap<>();
     private final SetMultimap<UUID, UUID> undelivered = HashMultimap.create();
 
@@ -44,6 +48,7 @@ public final class ChimeraSoulData extends SavedData {
         soul.putUUID("Chimera", id);
         soul.putUUID("Owner", owner);
         soul.putUUID("Seal", UUID.randomUUID());
+        soul.putLong(REVIVE_AT, server.overworld().getGameTime() + REVIVAL_DELAY_TICKS);
         if (servant.hasCustomName()) soul.putString("Name", Component.Serializer.toJson(servant.getCustomName()));
         servant.writeSoulTraits(soul);
         data.souls.put(id, soul);
@@ -62,11 +67,23 @@ public final class ChimeraSoulData extends SavedData {
             CompoundTag tag = seal.getOrCreateTag();
             tag.putUUID("Chimera", soul.getUUID("Chimera"));
             tag.putUUID("Seal", soul.getUUID("Seal"));
+            writeDisplay(tag, soul, player);
             if (soul.contains("Name")) tag.putString("Name", soul.getString("Name"));
             if (!player.getInventory().add(seal)) break;
             it.remove();
             setDirty();
         }
+    }
+
+    // This snapshot is for display only. Redemption always checks the world record.
+    private static void writeDisplay(CompoundTag receipt, CompoundTag soul, ServerPlayer owner) {
+        receipt.putString(OWNER_NAME, owner.getGameProfile().getName());
+        receipt.putLong(REVIVE_AT, soul.getLong(REVIVE_AT));
+    }
+
+    public void restoreSealDisplay(ServerPlayer holder, ItemStack seal) {
+        CompoundTag soul = find(holder.getUUID(), seal);
+        if (soul != null) writeDisplay(seal.getOrCreateTag(), soul, holder);
     }
 
     @Nullable
@@ -77,6 +94,14 @@ public final class ChimeraSoulData extends SavedData {
         CompoundTag soul = souls.get(id);
         if (soul == null || !owner.equals(soul.getUUID("Owner")) || undelivered.containsEntry(owner, id)
                 || !tag.getUUID("Seal").equals(soul.getUUID("Seal"))) return null;
+        return soul;
+    }
+
+    @Nullable
+    public CompoundTag findReadyToRevive(ServerPlayer player, ItemStack seal) {
+        CompoundTag soul = find(player.getUUID(), seal);
+        // Older soul records have no deadline (getLong returns zero).
+        if (soul == null || player.serverLevel().getServer().overworld().getGameTime() < soul.getLong(REVIVE_AT)) return null;
         return soul;
     }
 

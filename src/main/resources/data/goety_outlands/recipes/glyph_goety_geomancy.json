@@ -1,0 +1,17 @@
+{
+  "type": "ars_nouveau:glyph",
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "ars_nouveau" }
+  ],
+  "count": 1,
+  "exp": 27,
+  "inputItems": [
+    { "item": { "item": "goety:magic_emerald" } },
+    { "item": { "item": "goety:siltstone" } },
+    { "item": { "item": "goety:siltstone" } },
+    { "item": { "item": "goety:detritus_dust" } },
+    { "item": { "item": "goety:detritus_dust" } },
+    { "item": { "item": "goety:detritus_dust" } }
+  ],
+  "output": "goety_outlands:glyph_goety_geomancy"
+}

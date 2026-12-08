@@ -4,6 +4,7 @@ import com.Polarice3.Goety.common.entities.ally.BlackWolf;
 import com.Polarice3.Goety.common.entities.ally.Summoned;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.common.data.WildenHuntData;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -22,7 +23,8 @@ public final class WildenHuntEvents {
     public static void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (ModEntities.WILDEN_CHIMERA_SERVANT.isPresent() && event.getEntity().getType() == ModEntities.WILDEN_CHIMERA_SERVANT.get()
-                && event.getEntity() instanceof Summoned servant && !WildenHuntData.get(level).canBindChimera(servant.getUUID(), servant.getOwnerId())) {
+                && event.getEntity() instanceof Summoned servant && !MainShadows.isAnyShadow(servant)
+                && !WildenHuntData.get(level).canBindChimera(servant.getUUID(), servant.getOwnerId())) {
             event.setCanceled(true);
             return;
         }

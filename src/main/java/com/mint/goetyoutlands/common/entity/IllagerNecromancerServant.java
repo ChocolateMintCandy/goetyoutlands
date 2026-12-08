@@ -24,6 +24,7 @@ import com.Polarice3.Goety.utils.SoundUtil;
 import com.Polarice3.Goety.utils.WandUtil;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.common.entity.projectile.OminousSoulBolt;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -112,7 +113,8 @@ public class IllagerNecromancerServant extends NecromancerServant {
 
     @Override
     public void soulJar() {
-        if (level().isClientSide || !MobsConfig.NecromancerSoulJar.get() || !(getTrueOwner() instanceof Player owner)) return;
+        if (level().isClientSide || MainShadows.isAnyShadow(this) || !MobsConfig.NecromancerSoulJar.get()
+                || !(getTrueOwner() instanceof Player owner)) return;
 
         Inventory inventory = owner.getInventory();
         for (ItemStack empty : inventory.items) {
