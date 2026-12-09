@@ -1,5 +1,6 @@
 package com.mint.goetyoutlands.event;
 
+import com.Polarice3.Goety.api.entities.IOwned;
 import com.Polarice3.Goety.common.entities.ally.undead.skeleton.NecromancerServant;
 import com.Polarice3.Goety.common.entities.ally.undead.skeleton.SkeletonServant;
 import com.Polarice3.Goety.common.entities.projectiles.ViciousPike;
@@ -115,6 +116,11 @@ public final class IllagerNecromancerEvents {
         Entity target = event.getTarget();
         if (!isRegularRevivalTarget(target)) return;
         Player player = event.getEntity();
+        // Cancel before SoulJar.interactLivingEntity can run on a servant not owned under Goety's wand rule.
+        if (!isOwnedByWandRule(target, player)) {
+            finish(event, InteractionResult.FAIL);
+            return;
+        }
         if (!(SoulJar.getSummon(jar, level) instanceof NecromancerServant servant) || servant.getTrueOwner() != player) return;
 
         // SoulJar hard-codes the ordinary necromancer's cap; only replace its stored Outlands revival branch.
@@ -142,11 +148,18 @@ public final class IllagerNecromancerEvents {
         return target instanceof Skeleton || target instanceof SkeletonServant || target.getType().is(ModTags.EntityTypes.REGULAR_CONVERT);
     }
 
+    private static boolean isOwnedByWandRule(Entity target, Player player) {
+        if (!(target instanceof IOwned owned)) return true;
+        LivingEntity owner = owned.getTrueOwner();
+        return owner == player || (owner instanceof IOwned parent && parent.getTrueOwner() == player);
+    }
+
     private static InteractionResult useAsOrdinaryJar(PlayerInteractEvent.EntityInteract event, ItemStack legacyJar) {
         if (!(event.getTarget() instanceof LivingEntity target) || !isRegularRevivalTarget(target)) return InteractionResult.FAIL;
         if (event.getLevel().isClientSide) return InteractionResult.CONSUME;
 
         Player player = event.getEntity();
+        if (!isOwnedByWandRule(target, player)) return InteractionResult.FAIL;
         ItemStack plainJar = new ItemStack(legacyJar.getItem());
         plainJar.interactLivingEntity(player, target, event.getHand());
         // Goety returns PASS even on success; it consumes the plain jar only after the servant spawns.
