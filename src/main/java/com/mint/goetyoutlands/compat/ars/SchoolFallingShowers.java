@@ -1,9 +1,11 @@
 package com.mint.goetyoutlands.compat.ars;
 
+import com.Polarice3.Goety.client.particles.FoggyCloudParticleOption;
 import com.Polarice3.Goety.common.entities.projectiles.IceSpike;
 import com.Polarice3.Goety.common.entities.projectiles.Lavaball;
 import com.Polarice3.Goety.common.magic.ModSpells;
 import com.Polarice3.Goety.init.ModSounds;
+import com.Polarice3.Goety.utils.ColorUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.EventQueue;
 import com.hollingsworth.arsnouveau.api.event.ITimedEvent;
@@ -25,13 +27,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.slf4j.Logger;
@@ -42,7 +47,13 @@ import java.lang.ref.WeakReference;
 public final class SchoolFallingShowers implements ITimedEvent {
     private static final Logger LOG = LogUtils.getLogger();
     private static final ResourceLocation IMPACT = ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "shower_impact");
-    private static final int HEADROOM = 12;
+    private static final FoggyCloudParticleOption FROST_CLOUD = new FoggyCloudParticleOption(new ColorUtil(MapColor.SNOW), 1.5F, 6);
+    private static final FoggyCloudParticleOption METEOR_CLOUD_DARK = new FoggyCloudParticleOption(new ColorUtil(0x1a090d), 3.0F, 1);
+    private static final FoggyCloudParticleOption METEOR_CLOUD_WARM = new FoggyCloudParticleOption(new ColorUtil(0x240d12), 3.0F, 1);
+    private static final int FIRST_WAVE = 4;
+    private static final int HEADROOM = 15;
+    private static final int SCATTER_ATTEMPTS = 6;
+    private static final int MAX_FLUID_SKIP = 16;
     private final WeakReference<ServerPlayer> caster;
     private final ResourceKey<Level> dimension;
     private final Site site;
@@ -54,10 +65,11 @@ public final class SchoolFallingShowers implements ITimedEvent {
 
     private record Site(Vec3 center, BlockPos anchor, BlockPos struck) {
         boolean allowed(ServerLevel level, ServerPlayer player) {
-            return player.mayBuild() && GoetySchoolGlyphs.mayAffectBlock(level, player, struck)
+            return GoetySchoolGlyphs.mayAffectBlock(level, player, struck)
                     && (anchor.equals(struck) || GoetySchoolGlyphs.mayAffectBlock(level, player, anchor));
         }
     }
+
     private record Impact(HitResult hit, Site site, boolean allowedAtHit) implements IContextAttachment {
         @Override public ResourceLocation id() { return IMPACT; }
     }
@@ -68,11 +80,11 @@ public final class SchoolFallingShowers implements ITimedEvent {
         caster = new WeakReference<>(player);
         dimension = player.serverLevel().dimension();
         start = player.serverLevel().getGameTime();
-        radius = Mth.clamp(3 + 3 * stats.getAoeMultiplier(), 1, 15);
-        interval = Mth.clamp(Math.round(20 - 2 * stats.getAccMultiplier()), 6, 40);
-        lifetime = Math.max(interval, (int) Mth.clamp(70 + 20 * stats.getDurationMultiplier(), 20, 190));
-        drops = stats.hasBuff(AugmentDampen.INSTANCE) ? 2 : 4;
-        next = interval;
+        radius = Mth.clamp(4.0 + 2.5 * stats.getAoeMultiplier(), 1.0, 15.0);
+        interval = Mth.clamp(Math.round(20 - 4 * stats.getAccMultiplier()), 6, 40);
+        lifetime = Math.max(FIRST_WAVE, (int) Mth.clamp(52 + 20 * stats.getDurationMultiplier(), 12, 172));
+        drops = Math.max(1, 4 - stats.getBuffCount(AugmentDampen.INSTANCE));
+        next = FIRST_WAVE;
     }
 
     // Read only the augments of this Linger; an ordinary augment can be on either side of the school.
@@ -148,50 +160,133 @@ public final class SchoolFallingShowers implements ITimedEvent {
         try {
             if (!site.allowed(level, player)) return;
             next = (int) age + interval;
-            boolean spawned = drop(level, player, site.center.x, site.center.z);
-            double angle = level.random.nextDouble() * (Math.PI * 2);
-            for (int i = 1; i < drops; i++, angle += Math.PI * 2 / (drops - 1)) {
-                double distance = radius * (.85 + .15 * level.random.nextDouble());
-                spawned |= drop(level, player, site.center.x + Math.cos(angle) * distance, site.center.z + Math.sin(angle) * distance);
-            }
-            if (spawned) level.playSound(null, site.anchor, frost ? ModSounds.ICE_SPIKE_CAST.get() : SoundEvents.GHAST_SHOOT,
-                    SoundSource.PLAYERS, 1, .95F + level.random.nextFloat() * .1F);
+            dropWave(level, player);
         } catch (RuntimeException ex) {
             next = lifetime + 1;
             LOG.warn("Stopped falling shower at {} in {}", site.anchor, dimension.location(), ex);
         }
     }
 
-    private boolean drop(ServerLevel level, ServerPlayer player, double x, double z) {
-        BlockPos base = BlockPos.containing(x, site.center.y, z);
-        if (!GoetySchoolGlyphs.mayAffectBlock(level, player, base)) return false;
-        // Search up from this landing column, not down from the sky: never create a projectile above an intervening roof.
-        BlockPos.MutableBlockPos pos = base.mutable();
+    private void dropWave(ServerLevel level, ServerPlayer player) {
+        BlockPos.MutableBlockPos pos = site.anchor.mutable();
+        if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)) return;
+        double floorY = site.center.y;
+        VoxelShape startShape = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (!startShape.isEmpty()) {
+            double top = pos.getY() + startShape.max(Direction.Axis.Y);
+            if ((top < pos.getY() + 1.0 && site.center.y >= top - 0.01) || !Block.isFaceFull(startShape, Direction.UP)) {
+                pos.move(Direction.UP);
+                floorY = Math.max(floorY, Math.min(top, pos.getY()));
+            } else {
+                return;
+            }
+        }
+        int skippedFluid = 0;
+        while (skippedFluid < MAX_FLUID_SKIP && level.isInWorldBounds(pos) && level.hasChunkAt(pos)
+                && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && !level.getFluidState(pos).isEmpty()) {
+            pos.move(Direction.UP);
+            floorY = pos.getY();
+            skippedFluid++;
+        }
+        if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.getFluidState(pos).isEmpty()
+                || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return;
+
+        // Search upward from the impact column so projectiles never spawn above an intervening roof.
+        int baseAirY = pos.getY();
         int clear = 0;
-        while (clear < HEADROOM && !level.isOutsideBuildHeight(pos) && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+        while (clear < HEADROOM && level.isInWorldBounds(pos) && level.hasChunkAt(pos)
+                && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
                 && level.getFluidState(pos).isEmpty()) {
             clear++;
             pos.move(Direction.UP);
         }
-        if (clear < 4) return false;
-        double y = base.getY() + clear - 1.25;
-        if (!GoetySchoolGlyphs.mayAffectBlock(level, player, BlockPos.containing(x, y, z))) return false;
-        Projectile projectile;
-        if (frost) {
-            IceSpike spike = new IceSpike(player, level);
-            spike.setRain(true);
-            spike.setPos(x, y, z);
-            spike.shoot(0, -1, 0, ModSpells.BLIZZARD.defaultStats().getVelocity(), 0);
-            projectile = spike;
-        } else {
-            Lavaball meteor = new Lavaball(level, x, y, z, 0, -1, 0);
-            meteor.setOwner(player);
-            meteor.setUpgraded(true);
-            meteor.setDangerous(false); // Area augments widen the rain, not block destruction, fire or individual blasts.
-            projectile = meteor;
+        double ceilingY = baseAirY + clear;
+        double minClear = frost ? 1.0 : 1.25;
+        if (ceilingY - floorY < minClear) return;
+        double maxSpawnY = ceilingY - (frost ? 0.5 : 1.1);
+        double minSpawnY = Math.min(maxSpawnY, Math.max(floorY + (frost ? 0.5 : 0.15), maxSpawnY - 3.0));
+        float velocity = frost ? ModSpells.BLIZZARD.defaultStats().getVelocity() : 0.0F;
+        for (int i = 0; i < drops; i++) {
+            dropOne(level, player, baseAirY, minSpawnY, maxSpawnY, velocity);
         }
-        var box = projectile.getBoundingBox();
-        return level.hasChunksAt(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))
-                && level.getWorldBorder().isWithinBounds(box) && level.noCollision(projectile, box) && level.addFreshEntity(projectile);
+    }
+
+    private void dropOne(ServerLevel level, ServerPlayer player, int baseAirY, double minSpawnY, double maxSpawnY, float velocity) {
+        RandomSource random = level.getRandom();
+        double aimSpread = Math.min(radius * 0.35, 3.0);
+        for (int attempt = 0; attempt <= SCATTER_ATTEMPTS; attempt++) {
+            boolean fallback = attempt == SCATTER_ATTEMPTS;
+            double x = site.center.x;
+            double z = site.center.z;
+            double y = maxSpawnY;
+            Vec3 aim = site.center;
+            if (!fallback) {
+                double dist = radius * Math.sqrt(random.nextDouble());
+                double angle = random.nextDouble() * (Math.PI * 2.0);
+                x += Math.cos(angle) * dist;
+                z += Math.sin(angle) * dist;
+                y = Mth.lerp(random.nextDouble(), minSpawnY, maxSpawnY);
+                double aimDist = aimSpread * Math.sqrt(random.nextDouble());
+                double aimAngle = random.nextDouble() * (Math.PI * 2.0);
+                aim = new Vec3(site.center.x + Math.cos(aimAngle) * aimDist, site.center.y, site.center.z + Math.sin(aimAngle) * aimDist);
+            }
+            BlockPos spawnPos = BlockPos.containing(x, y, z);
+            if (!GoetySchoolGlyphs.mayAffectBlock(level, player, spawnPos) || !level.getFluidState(spawnPos).isEmpty()
+                    || !level.getBlockState(spawnPos).getCollisionShape(level, spawnPos).isEmpty()) continue;
+            Vec3 spawnVec = new Vec3(x, y, z);
+            Vec3 columnVec = new Vec3(site.center.x, y, site.center.z);
+            Vec3 checkAim = new Vec3(aim.x, Math.min(y, baseAirY + 0.5), aim.z);
+            if (!fallback && (!isOpenSegment(level, columnVec, spawnVec) || !isOpenSegment(level, spawnVec, checkAim))) continue;
+
+            Vec3 dir = aim.subtract(spawnVec);
+            if (dir.lengthSqr() < 1.0E-4) dir = new Vec3(0, -1, 0);
+            Projectile projectile;
+            if (frost) {
+                IceSpike spike = new IceSpike(player, level);
+                spike.setRain(true);
+                spike.setPos(x, y, z);
+                float scatter = random.nextFloat() < 0.25F ? random.nextFloat() : 20.0F + random.nextFloat() * 10.0F;
+                spike.shoot(dir.x, dir.y, dir.z, velocity + 1.5F * random.nextFloat(), scatter);
+                projectile = spike;
+            } else {
+                Lavaball meteor = new Lavaball(level, x, y, z, dir.x, dir.y, dir.z);
+                meteor.setOwner(player);
+                meteor.setUpgraded(true);
+                meteor.setDangerous(false); // Keep rain from breaking blocks or starting fires.
+                projectile = meteor;
+            }
+            var box = projectile.getBoundingBox();
+            if (!level.hasChunksAt(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))
+                    || !level.getWorldBorder().isWithinBounds(box) || !level.noCollision(projectile, box)
+                    || !level.addFreshEntity(projectile)) continue;
+
+            if (frost) {
+                level.sendParticles(FROST_CLOUD, x, y, z, 1, 0, 0, 0, 0);
+                ModSpells.BLIZZARD.playSound(level, projectile, ModSounds.ICE_SPIKE_CAST.get(), 2.0F,
+                        1.0F / (random.nextFloat() * 0.4F + 1.2F) + 0.5F);
+            } else {
+                Vec3 puff = spawnVec.offsetRandom(random, 1.5F);
+                level.sendParticles(METEOR_CLOUD_DARK, puff.x, puff.y, puff.z, 1, 0, 0, 0, 0);
+                level.sendParticles(METEOR_CLOUD_WARM, x, y, z, 1, 0, 0, 0, 0);
+                ModSpells.METEOR_SHOWER.playSound(level, projectile, SoundEvents.GHAST_SHOOT, 2.0F,
+                        (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+            }
+            return;
+        }
+    }
+
+    private static boolean isOpenSegment(ServerLevel level, Vec3 from, Vec3 to) {
+        int steps = Math.max(1, Mth.ceil(from.distanceTo(to) * 2.0));
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / steps;
+            pos.set(Mth.lerp(t, from.x, to.x), Mth.lerp(t, from.y, to.y), Mth.lerp(t, from.z, to.z));
+            if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos)
+                    || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 }
