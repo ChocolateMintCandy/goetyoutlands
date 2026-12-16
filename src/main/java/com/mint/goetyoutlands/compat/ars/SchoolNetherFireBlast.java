@@ -41,7 +41,8 @@ public final class SchoolNetherFireBlast {
         if (event.resolveEffect != EffectExplosion.INSTANCE || event.spell.getCastMethod() != MethodSelf.INSTANCE
                 || !(event.world instanceof ServerLevel level) || !(event.shooter instanceof ServerPlayer owner)
                 || !(event.rayTraceResult instanceof EntityHitResult hit) || hit.getEntity() != owner
-                || !GoetySchoolGlyphs.NETHER.isEnabled() || !GoetySchoolGlyphs.rootPlayerBook(event.context, owner)) return;
+                || !GoetySchoolGlyphs.NETHER.isEnabled() || !GoetySchoolGlyphs.rootPlayerBook(event.context, owner)
+                || SchoolNetherSpells.claims(event)) return;
         int index = event.context.getCurrentIndex() - 1;
         if (index < 0 || index >= event.spell.recipe.size() || event.spell.recipe.get(index) != EffectExplosion.INSTANCE) return;
         boolean marked = false;

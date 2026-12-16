@@ -1,0 +1,17 @@
+{
+  "name": "缚影护腿",
+  "icon": "goety_outlands:ten_shadows_leggings",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:ten_shadows_leggings",
+      "text": "以缚影锭经锻造仪式淬炼的黑暗护腿，令影域在战阵之中随步调展开。$(br2)单件提供 5% 灵魂消耗减免与 5% 全伤害减免。穿齐四件进入战斗时，名册中已选定的仆从将以影体出战，不会拉走原本驻守在外的本体。"
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:ten_shadows_leggings"
+    }
+  ]
+}

@@ -4,12 +4,28 @@ import com.Polarice3.Goety.api.items.magic.IWand;
 import com.Polarice3.Goety.common.magic.SpellStat;
 import com.Polarice3.Goety.utils.SEHelper;
 import com.hollingsworth.arsnouveau.api.ArsNouveauAPI;
+import com.hollingsworth.arsnouveau.api.spell.AbstractAugment;
 import com.hollingsworth.arsnouveau.api.spell.AbstractEffect;
 import com.hollingsworth.arsnouveau.api.spell.Spell;
 import com.hollingsworth.arsnouveau.api.spell.SpellCaster;
 import com.hollingsworth.arsnouveau.api.spell.SpellContext;
 import com.hollingsworth.arsnouveau.api.spell.SpellResolver;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAmplify;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectBlink;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectColdSnap;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectCrush;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectCut;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectDelay;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectFangs;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectFreeze;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectGravity;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectIntangible;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectPhantomBlock;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectPull;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectRotate;
+import com.hollingsworth.arsnouveau.common.spell.effect.EffectToss;
+import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
+import com.hollingsworth.arsnouveau.common.spell.method.MethodTouch;
 import com.mint.goetyoutlands.Register.ModItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -53,6 +69,7 @@ final class InscribedFocusSpell extends com.Polarice3.Goety.common.magic.Spell {
         SpellCaster inscription = new SpellCaster(focus.getTag()) {
             @Override
             public SpellResolver getSpellResolver(SpellContext context, Level world, LivingEntity entity, InteractionHand usedHand) {
+                context.tag.putBoolean(GoetySchoolGlyphs.INSCRIBED_CAST_TAG, true);
                 // Price the inscription, not the extra glyphs in this cast's context.
                 return new SoulResolver(context, player, Math.max(0, getSpell().getCost()));
             }
@@ -73,13 +90,78 @@ final class InscribedFocusSpell extends com.Polarice3.Goety.common.magic.Spell {
         var validator = ArsNouveauAPI.getInstance().getSpellCraftingSpellValidator();
         for (int i = 0; i < stored.recipe.size(); i++) {
             if (!(stored.recipe.get(i) instanceof AbstractEffect effect) || !effect.isEnabled()
-                    || !effect.compatibleAugments.contains(amplify)) continue;
+                    || !effect.compatibleAugments.contains(amplify)
+                    || shouldSkipSchoolAmplify(stored, i, effect)) continue;
             Spell candidate = stored.clone().add(amplify, 2, i + 1);
             if (validator.validate(candidate.recipe).isEmpty()) return candidate;
             candidate.recipe.remove(i + 1);
             if (validator.validate(candidate.recipe).isEmpty()) return candidate;
         }
         return stored;
+    }
+
+    private static boolean shouldSkipSchoolAmplify(Spell spell, int index, AbstractEffect effect) {
+        if (effect == EffectToss.INSTANCE) {
+            if (index + 1 >= spell.recipe.size()) return false;
+            var next = spell.recipe.get(index + 1);
+            if (index == GoetySchoolGlyphs.plainProjectileStart(spell, GoetySchoolGlyphs.ILL)
+                    && next == EffectCut.INSTANCE
+                    && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, index + 1, GoetySchoolGlyphs.ILL)) {
+                return true;
+            }
+            return index == GoetySchoolGlyphs.plainProjectileStart(spell, GoetySchoolGlyphs.GEOMANCY)
+                    && next == EffectGravity.INSTANCE
+                    && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, index + 1, GoetySchoolGlyphs.GEOMANCY);
+        }
+        if (effect == EffectIntangible.INSTANCE) {
+            return index == GoetySchoolGlyphs.plainProjectileStart(spell, GoetySchoolGlyphs.FROST)
+                    && index + 1 < spell.recipe.size() && spell.recipe.get(index + 1) == EffectColdSnap.INSTANCE
+                    && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, index + 1, GoetySchoolGlyphs.FROST);
+        }
+        if (effect == EffectFreeze.INSTANCE) {
+            return index == GoetySchoolGlyphs.frostProjectileStart(spell) && GoetySchoolGlyphs.plainFrostFreeze(spell, index);
+        }
+        if (effect == EffectCrush.INSTANCE) {
+            return spell.getCastMethod() == MethodTouch.INSTANCE
+                    && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, index, GoetySchoolGlyphs.GEOMANCY);
+        }
+        if (effect == EffectBlink.INSTANCE) {
+            return GoetySchoolGlyphs.hasSchoolAugmentAt(spell, index, GoetySchoolGlyphs.VOID);
+        }
+        if (effect == EffectRotate.INSTANCE) {
+            if (spell.getCastMethod() == MethodSelf.INSTANCE) {
+                int next = nextNonDelayEffect(spell, index);
+                if (next >= 0 && spell.recipe.get(next) == EffectPhantomBlock.INSTANCE
+                        && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, next, GoetySchoolGlyphs.MAGIC)) {
+                    return true;
+                }
+            }
+            return index == GoetySchoolGlyphs.plainProjectileStart(spell, GoetySchoolGlyphs.WIND)
+                    && index + 1 < spell.recipe.size() && spell.recipe.get(index + 1) == EffectPull.INSTANCE
+                    && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, index + 1, GoetySchoolGlyphs.WIND);
+        }
+        if (effect == EffectGravity.INSTANCE) {
+            int next = nextNonDelayEffect(spell, index);
+            if (next < 0) return false;
+            var payload = spell.recipe.get(next);
+            if (payload == EffectFreeze.INSTANCE && GoetySchoolGlyphs.plainProjectileStart(spell, GoetySchoolGlyphs.FROST) >= 0
+                    && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, next, GoetySchoolGlyphs.FROST)) {
+                return true;
+            }
+            return payload == EffectFangs.INSTANCE && GoetySchoolGlyphs.plainProjectileStart(spell, GoetySchoolGlyphs.ILL) >= 0
+                    && GoetySchoolGlyphs.hasSchoolAugmentAt(spell, next, GoetySchoolGlyphs.ILL);
+        }
+        return false;
+    }
+
+    private static int nextNonDelayEffect(Spell spell, int effectIndex) {
+        int i = effectIndex + 1;
+        while (i < spell.recipe.size() && spell.recipe.get(i) instanceof AbstractAugment) i++;
+        while (i < spell.recipe.size() && spell.recipe.get(i) == EffectDelay.INSTANCE) {
+            i++;
+            while (i < spell.recipe.size() && spell.recipe.get(i) instanceof AbstractAugment) i++;
+        }
+        return i < spell.recipe.size() && spell.recipe.get(i) instanceof AbstractEffect ? i : -1;
     }
 
     private static final class SoulResolver extends SpellResolver {

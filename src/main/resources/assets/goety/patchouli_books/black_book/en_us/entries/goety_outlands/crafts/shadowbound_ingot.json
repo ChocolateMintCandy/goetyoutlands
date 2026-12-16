@@ -1,0 +1,17 @@
+{
+  "name": "Shadowbound Ingot",
+  "icon": "goety_outlands:shadowbound_ingot",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:shadowbound_ingot",
+      "text": "Smelting a Dark Alloy Ingot with an Outlands Shard inside a Necrotic Brazier for 250 Soul Energy yields a Shadowbound Ingot. Outlands Shards drop from defeating the Otherworldly Automaton: Chimera (1–3 per defeat).$(br2)Steeped in outlandish shadow, this alloy serves as the core material for forging the Shadowbound armor set."
+    },
+    {
+      "type": "goety:brazier",
+      "recipe": "goety_outlands:shadowbound_ingot"
+    }
+  ]
+}

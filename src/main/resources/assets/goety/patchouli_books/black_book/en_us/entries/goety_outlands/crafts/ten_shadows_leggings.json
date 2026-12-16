@@ -1,0 +1,17 @@
+{
+  "name": "Shadowbound Leggings",
+  "icon": "goety_outlands:ten_shadows_leggings",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:ten_shadows_leggings",
+      "text": "Dark Leggings tempered with Shadowbound Ingots in a Forge Ritual so the shadow realm moves with you in battle.$(br2)Each piece grants 5% Soul Cost discount and 5% all-damage reduction. While wearing the full set in combat, selected roster servants deploy as shadows without pulling their original bodies away."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:ten_shadows_leggings"
+    }
+  ]
+}

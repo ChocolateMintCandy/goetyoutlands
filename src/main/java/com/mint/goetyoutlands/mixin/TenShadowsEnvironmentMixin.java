@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 /** Vanilla/Forge in the configured mappings: after Player's flying exemption, before storing the next movement multiplier. */
 @Mixin(Entity.class)
 abstract class TenShadowsEnvironmentMixin {
-    @ModifyVariable(method = {"makeStuckInBlock", "m_7601_"}, at = @At("HEAD"), argsOnly = true, remap = false)
+    @ModifyVariable(method = "makeStuckInBlock", at = @At("HEAD"), argsOnly = true)
     private Vec3 outlands$terrain(Vec3 speed, BlockState state, Vec3 original) {
         return (Object)this instanceof Player player ? TenShadowsEnvironment.drag(player, state, speed) : speed;
     }
 
-    @ModifyVariable(method = {"setTicksFrozen(I)V", "m_146917_(I)V"}, at = @At("HEAD"), argsOnly = true, remap = false)
+    @ModifyVariable(method = "setTicksFrozen", at = @At("HEAD"), argsOnly = true)
     private int outlands$freeze(int ticks) {
         return (Object)this instanceof ServerPlayer player ? TenShadowsEnvironment.freeze(player, ticks) : ticks;
     }

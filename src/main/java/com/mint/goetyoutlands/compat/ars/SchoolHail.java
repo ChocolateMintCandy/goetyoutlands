@@ -2,12 +2,20 @@ package com.mint.goetyoutlands.compat.ars;
 
 import com.Polarice3.Goety.common.entities.projectiles.HailCloud;
 import com.Polarice3.Goety.common.magic.ModSpells;
+import com.Polarice3.Goety.config.SpellConfig;
+import com.Polarice3.Goety.utils.WandUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellProjectileHitEvent;
 import com.hollingsworth.arsnouveau.api.spell.AbstractAugment;
 import com.hollingsworth.arsnouveau.api.spell.IContextAttachment;
 import com.hollingsworth.arsnouveau.api.spell.Spell;
+import com.hollingsworth.arsnouveau.api.spell.SpellStats;
 import com.hollingsworth.arsnouveau.common.entity.EntityProjectileSpell;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAOE;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAmplify;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentDampen;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentDurationDown;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentExtendTime;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectConjureWater;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectDelay;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectFreeze;
@@ -18,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -26,11 +35,20 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.util.Set;
+
 public final class SchoolHail {
     private static final ResourceLocation IMPACT = ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "hail_impact");
     private static final String AFTER_WATER = goety_outlands.MOD_ID + ":hail_after_water";
+    private static final Set<AbstractAugment> ALLOWED = Set.of(
+            AugmentAOE.INSTANCE, AugmentAmplify.INSTANCE, AugmentDampen.INSTANCE,
+            AugmentExtendTime.INSTANCE, AugmentDurationDown.INSTANCE);
 
     private SchoolHail() {}
+
+    private static boolean matchesFreeze(Spell spell, int index) {
+        return GoetySchoolGlyphs.markedSchoolAt(spell, index, EffectFreeze.INSTANCE, GoetySchoolGlyphs.FROST, ALLOWED);
+    }
 
     private record Impact(HitResult hit, Vec3 feet) implements IContextAttachment {
         @Override public ResourceLocation id() { return IMPACT; }
@@ -44,7 +62,7 @@ public final class SchoolHail {
             i++;
             while (i < spell.recipe.size() && spell.recipe.get(i) instanceof AbstractAugment) i++;
         }
-        return GoetySchoolGlyphs.plainFrostFreeze(spell, i) ? i : -1;
+        return matchesFreeze(spell, i) ? i : -1;
     }
 
     private static boolean hasPair(Spell spell, int start) {
@@ -95,7 +113,7 @@ public final class SchoolHail {
             if (impact.hit instanceof BlockHitResult bh && !mayWater(level, owner, bh)) event.setCanceled(true);
             return;
         }
-        if (!GoetySchoolGlyphs.plainFrostFreeze(event.spell, i)) return;
+        if (!matchesFreeze(event.spell, i)) return;
         int lead = i - 1;
         while (lead > 0 && (event.spell.recipe.get(lead) instanceof AbstractAugment || event.spell.recipe.get(lead) == EffectDelay.INSTANCE)) lead--;
         if (payload(event.spell, lead) != i) return;
@@ -104,7 +122,7 @@ public final class SchoolHail {
         event.context.tag.remove(AFTER_WATER);
         if (!owner.isAlive() || owner.serverLevel() != level) return;
         if (impact.hit instanceof BlockHitResult bh && !mayWater(level, owner, bh)) return;
-        spawn(level, owner, impact);
+        spawn(level, owner, impact, event.spellStats);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -123,7 +141,7 @@ public final class SchoolHail {
         event.context.tag.putInt(AFTER_WATER, next);
     }
 
-    private static void spawn(ServerLevel level, ServerPlayer owner, Impact impact) {
+    private static void spawn(ServerLevel level, ServerPlayer owner, Impact impact, SpellStats stats) {
         Vec3 feet = impact.feet;
         BlockPos pos = BlockPos.containing(feet);
         if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.isInWorldBounds(pos)) return;
@@ -136,8 +154,10 @@ public final class SchoolHail {
         if (!level.isInWorldBounds(pos)) return;
         var spell = ModSpells.HAIL;
         var base = spell.defaultStats();
-        cloud.setRadius((float) base.getRadius());
-        cloud.setLifeSpan(base.getDuration());
+        cloud.setRadius((float) Mth.clamp(base.getRadius() + stats.getAoeMultiplier(), 1.0, 12.0));
+        cloud.setLifeSpan(Mth.clamp(base.getDuration() + (int) Math.round(base.getDuration() * stats.getDurationMultiplier()), 20, 600));
+        float baseDamage = SpellConfig.HailDamage.get().floatValue() * WandUtil.damageMultiply();
+        cloud.setExtraDamage(Math.max(-baseDamage + 0.5F, (float) stats.getAmpMultiplier()));
         cloud.setPos(feet.x, pos.getY(), feet.z);
         if (level.addFreshEntity(cloud)) spell.playSound(level, owner, SoundEvents.PLAYER_HURT_FREEZE);
     }

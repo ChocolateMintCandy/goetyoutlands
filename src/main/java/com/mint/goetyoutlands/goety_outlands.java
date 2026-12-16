@@ -4,6 +4,9 @@ import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.Register.ModItems;
 import com.mint.goetyoutlands.Register.ModParticles;
 import com.mint.goetyoutlands.Register.ModSounds;
+import com.mint.goetyoutlands.Register.ShadowMenus;
+import com.mint.goetyoutlands.Register.TenShadowsMotionSync;
+import com.mint.goetyoutlands.Register.TenShadowsWheelSync;
 import com.mint.goetyoutlands.Register.goety_outlandsTab;
 import com.mint.goetyoutlands.compat.ars.ArchmageArsCombat;
 import com.mint.goetyoutlands.compat.ars.GoetySchoolGlyphs;
@@ -49,6 +52,9 @@ public class goety_outlands
         }
         ModParticles.PARTICLES.register(modEventBus);
         ModSounds.SOUNDS.register(modEventBus);
+        ShadowMenus.register(modEventBus);
+        TenShadowsMotionSync.register(modEventBus);
+        TenShadowsWheelSync.register(modEventBus);
         goety_outlandsTab.CREATIVE_MODE_TABS.register(modEventBus);
 
         // Register the commonSetup method for modloading

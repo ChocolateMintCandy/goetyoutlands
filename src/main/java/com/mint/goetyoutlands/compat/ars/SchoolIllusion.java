@@ -10,7 +10,6 @@ import com.Polarice3.Goety.utils.CuriosFinder;
 import com.Polarice3.Goety.utils.MobUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellCastEvent;
-import com.hollingsworth.arsnouveau.common.items.SpellBook;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonDecoy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,7 +38,7 @@ public final class SchoolIllusion {
 
     @SubscribeEvent
     public static void rememberCastMode(SpellCastEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.context.getCasterTool().getItem() instanceof SpellBook
+        if (event.getEntity() instanceof ServerPlayer player && GoetySchoolGlyphs.isAllowedCasterTool(event.context)
                 && event.spell.recipe.contains(EffectSummonDecoy.INSTANCE) && event.spell.recipe.contains(GoetySchoolGlyphs.MAGIC)) {
             // The player may release sneak before a delayed effect or a projectile lands.
             event.context.tag.putBoolean(DISMISS, player.isShiftKeyDown() || player.isCrouching());
@@ -50,7 +49,7 @@ public final class SchoolIllusion {
     public static void resolveDecoy(EffectResolveEvent.Pre event) {
         EffectSummonDecoy decoy = EffectSummonDecoy.INSTANCE;
         if (event.resolveEffect != decoy || !(event.world instanceof ServerLevel level) || !(event.shooter instanceof ServerPlayer owner)
-                || !(event.context.getCasterTool().getItem() instanceof SpellBook) || !GoetySchoolGlyphs.MAGIC.isEnabled()
+                || !GoetySchoolGlyphs.isAllowedCasterTool(event.context) || !GoetySchoolGlyphs.MAGIC.isEnabled()
                 || !event.spellStats.hasBuff(GoetySchoolGlyphs.MAGIC)) return;
 
         event.setCanceled(true); // Skip this dummy only. Ars still resolves the suffix and accounts for the cast.

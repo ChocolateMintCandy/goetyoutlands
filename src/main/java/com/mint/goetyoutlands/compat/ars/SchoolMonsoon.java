@@ -3,12 +3,21 @@ package com.mint.goetyoutlands.compat.ars;
 import com.Polarice3.Goety.common.entities.ModEntityType;
 import com.Polarice3.Goety.common.entities.projectiles.MonsoonCloud;
 import com.Polarice3.Goety.common.magic.ModSpells;
+import com.Polarice3.Goety.config.SpellConfig;
+import com.Polarice3.Goety.utils.WandUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellProjectileHitEvent;
 import com.hollingsworth.arsnouveau.api.spell.AbstractAugment;
 import com.hollingsworth.arsnouveau.api.spell.IContextAttachment;
 import com.hollingsworth.arsnouveau.api.spell.Spell;
+import com.hollingsworth.arsnouveau.api.util.SpellUtil;
 import com.hollingsworth.arsnouveau.common.entity.EntityProjectileSpell;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAOE;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAmplify;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentDampen;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentDurationDown;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentExtendTime;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentPierce;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectBurst;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectConjureWater;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectDelay;
@@ -16,11 +25,13 @@ import com.hollingsworth.arsnouveau.common.spell.effect.EffectLightning;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectLinger;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -29,10 +40,18 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 public final class SchoolMonsoon {
     private static final ResourceLocation IMPACT = ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "monsoon_impact");
+    private static final ResourceLocation BEFORE = ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "monsoon_before_water");
     private static final String READY = goety_outlands.MOD_ID + ":monsoon_after_water";
-    private static final String BEFORE = goety_outlands.MOD_ID + ":monsoon_before_water";
+    private static final String WATER_AOE = goety_outlands.MOD_ID + ":monsoon_water_aoe";
+    private static final Set<AbstractAugment> LIGHTNING_ALLOWED = Set.of(
+            AugmentAmplify.INSTANCE, AugmentDampen.INSTANCE,
+            AugmentExtendTime.INSTANCE, AugmentDurationDown.INSTANCE);
 
     private SchoolMonsoon() {}
 
@@ -40,14 +59,26 @@ public final class SchoolMonsoon {
         @Override public ResourceLocation id() { return IMPACT; }
     }
 
+    private record WaterBefore(Set<Long> sources, List<BlockPos> targets, Direction face, double aoe) implements IContextAttachment {
+        @Override public ResourceLocation id() { return BEFORE; }
+    }
+
+    private static boolean matchesLightning(Spell spell, int index) {
+        return GoetySchoolGlyphs.markedSchoolAt(spell, index, EffectLightning.INSTANCE, GoetySchoolGlyphs.STORM, LIGHTNING_ALLOWED);
+    }
+
     private static int lightningAfter(Spell spell, int water) {
         if (water < 1 || spell.recipe.get(water) != EffectConjureWater.INSTANCE) return -1;
         int i = water + 1;
+        while (i < spell.recipe.size() && spell.recipe.get(i) instanceof AbstractAugment aug) {
+            if (!aug.isEnabled() || aug != AugmentAOE.INSTANCE) return -1;
+            i++;
+        }
         while (i < spell.recipe.size() && spell.recipe.get(i) == EffectDelay.INSTANCE) {
             i++;
             while (i < spell.recipe.size() && spell.recipe.get(i) instanceof AbstractAugment) i++;
         }
-        return GoetySchoolGlyphs.plainSchoolAt(spell, i, EffectLightning.INSTANCE, GoetySchoolGlyphs.STORM) ? i : -1;
+        return matchesLightning(spell, i) ? i : -1;
     }
 
     private static boolean isPairedLightning(Spell spell, int lightning) {
@@ -91,23 +122,25 @@ public final class SchoolMonsoon {
             var context = shot.spellResolver.spellContext;
             context.delay(null);
             context.tag.remove(READY);
-            context.tag.remove(BEFORE);
+            context.tag.remove(WATER_AOE);
+            context.attachments.remove(BEFORE);
             context.attachments.put(IMPACT, new Impact(hit, anchor, new Vec3(feet.x, pos.getY(), feet.z), allowed,
                     allowed && GoetySchoolGlyphs.mayAffectBlock(level, owner, pos)));
             return;
         }
     }
 
-    private static boolean plainWater(EffectResolveEvent event) {
+    private static boolean allowedWater(EffectResolveEvent event) {
         var stats = event.spellStats;
-        return stats.getAugments().isEmpty() && !stats.isSensitive() && stats.getAoeMultiplier() == 0 && stats.getDurationMultiplier() == 0;
+        for (AbstractAugment aug : stats.getAugments()) {
+            if (aug != AugmentAOE.INSTANCE) return false;
+        }
+        return !stats.isSensitive() && stats.getDurationMultiplier() == 0 && stats.getBuffCount(AugmentPierce.INSTANCE) == 0;
     }
 
-    private static int sources(ServerLevel level, BlockHitResult bh) {
-        BlockPos pos = bh.getBlockPos();
-        var struck = level.getFluidState(pos);
-        var adjacent = level.getFluidState(pos.relative(bh.getDirection()));
-        return (struck.is(FluidTags.WATER) && struck.isSource() ? 1 : 0) | (adjacent.is(FluidTags.WATER) && adjacent.isSource() ? 2 : 0);
+    private static boolean isWaterSource(ServerLevel level, BlockPos pos) {
+        var fluid = level.getFluidState(pos);
+        return fluid.is(FluidTags.WATER) && fluid.isSource();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -122,28 +155,52 @@ public final class SchoolMonsoon {
         if (event.resolveEffect == EffectConjureWater.INSTANCE) {
             if (lightningAfter(event.spell, index) < 0) return;
             tag.remove(READY);
-            tag.remove(BEFORE);
-            if (!plainWater(event)) return; // An equipment-modified water effect is not a single-cell water/cloud pair.
+            tag.remove(WATER_AOE);
+            event.context.attachments.remove(BEFORE);
+            if (!allowedWater(event)) return; // Other equipment/glyph water modifiers keep native Conjure Water.
+            double aoe = event.spellStats.getAoeMultiplier();
             if (impact.hit instanceof BlockHitResult bh) {
-                if (!impact.allowedAtHit || !mayUseColumn(level, owner, bh, impact.anchor)) event.setCanceled(true);
-                else tag.putInt(BEFORE, sources(level, bh));
+                Direction face = bh.getDirection();
+                List<BlockPos> targets = SpellUtil.calcAOEBlocks(owner, bh.getBlockPos(), bh, aoe, 0);
+                if (!impact.allowedAtHit || targets.isEmpty()) {
+                    event.setCanceled(true);
+                    return;
+                }
+                for (BlockPos pos : targets) {
+                    if (!mayUseColumn(level, owner, bh, pos)) {
+                        event.setCanceled(true);
+                        return;
+                    }
+                }
+                Set<Long> sources = new HashSet<>();
+                for (BlockPos pos : targets) {
+                    if (isWaterSource(level, pos)) sources.add(pos.asLong());
+                    BlockPos adjacent = pos.relative(face);
+                    if (isWaterSource(level, adjacent)) sources.add(adjacent.asLong());
+                }
+                event.context.attachments.put(BEFORE, new WaterBefore(sources, List.copyOf(targets), face, aoe));
             }
             return;
         }
-        if (!GoetySchoolGlyphs.singleSchoolEffect(event, GoetySchoolGlyphs.STORM) || !isPairedLightning(event.spell, index)) return;
+        if (!matchesLightning(event.spell, index) || !isPairedLightning(event.spell, index)) return;
         int ready = tag.getInt(READY);
+        double waterAoe = tag.getDouble(WATER_AOE);
         tag.remove(READY);
+        tag.remove(WATER_AOE);
         if (ready == -index) return;
         event.setCanceled(true); // A denied water stage must not fall back to a damaging bolt.
         if (ready != index || !impact.cloudAllowedAtHit || !mayUseColumn(level, owner, impact.hit, impact.anchor)
                 || !GoetySchoolGlyphs.mayAffectBlock(level, owner, BlockPos.containing(impact.cloud))) return;
         var spell = ModSpells.MONSOON;
         var base = spell.defaultStats();
+        var stats = event.spellStats;
         var cloud = new MonsoonCloud(ModEntityType.MONSOON_CLOUD.get(), level);
         cloud.setOwner(owner);
         cloud.setPos(impact.cloud);
-        cloud.setRadius((float) base.getRadius());
-        cloud.setLifeSpan(base.getDuration());
+        cloud.setRadius((float) Mth.clamp(base.getRadius() + waterAoe, 1.0, 12.0));
+        cloud.setLifeSpan(Mth.clamp(base.getDuration() + (int) Math.round(base.getDuration() * stats.getDurationMultiplier()), 20, 600));
+        float baseDamage = SpellConfig.ThunderboltDamage.get().floatValue() * WandUtil.damageMultiply();
+        cloud.setExtraDamage(Math.max(-baseDamage + 0.5F, (float) stats.getAmpMultiplier()));
         if (level.addFreshEntity(cloud)) spell.playSound(level, owner, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.5F, 1.25F);
     }
 
@@ -156,14 +213,28 @@ public final class SchoolMonsoon {
         int next = lightningAfter(event.spell, event.context.getCurrentIndex() - 1);
         if (next < 0) return;
         var tag = event.context.tag;
-        if (!plainWater(event)) { tag.putInt(READY, -next); return; }
-        if (impact.hit instanceof BlockHitResult bh) {
-            // A Post on a dry blocked face (or unrelated old water) is not evidence of a water placement.
-            if (!tag.contains(BEFORE)) return;
-            int before = tag.getInt(BEFORE);
-            tag.remove(BEFORE);
-            if ((sources(level, bh) & ~before) == 0) return;
+        WaterBefore before = event.context.getAttachment(BEFORE);
+        event.context.attachments.remove(BEFORE);
+        if (!allowedWater(event)) { tag.putInt(READY, -next); return; }
+        double aoe;
+        if (impact.hit instanceof BlockHitResult) {
+            // A Post on dry blocked faces (or unrelated old water) is not evidence of a water placement.
+            if (before == null) return;
+            boolean placed = false;
+            for (BlockPos pos : before.targets) {
+                BlockPos adjacent = pos.relative(before.face);
+                if ((level.hasChunkAt(pos) && isWaterSource(level, pos) && !before.sources.contains(pos.asLong()))
+                        || (level.hasChunkAt(adjacent) && isWaterSource(level, adjacent) && !before.sources.contains(adjacent.asLong()))) {
+                    placed = true;
+                    break;
+                }
+            }
+            if (!placed) return;
+            aoe = before.aoe;
+        } else {
+            aoe = event.spellStats.getAoeMultiplier();
         }
         tag.putInt(READY, next);
+        tag.putDouble(WATER_AOE, aoe);
     }
 }

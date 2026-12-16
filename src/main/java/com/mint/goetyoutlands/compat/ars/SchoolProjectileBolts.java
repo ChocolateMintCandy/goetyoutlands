@@ -11,7 +11,6 @@ import com.hollingsworth.arsnouveau.api.spell.SpellContext;
 import com.hollingsworth.arsnouveau.api.spell.SpellResolver;
 import com.hollingsworth.arsnouveau.api.spell.wrapped_caster.PlayerCaster;
 import com.hollingsworth.arsnouveau.common.entity.EntityProjectileSpell;
-import com.hollingsworth.arsnouveau.common.items.SpellBook;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAccelerate;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAmplify;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentDecelerate;
@@ -51,8 +50,8 @@ public final class SchoolProjectileBolts {
     @SubscribeEvent
     public static void onCast(SpellCastEvent event) {
         if (event.getWorld().isClientSide || !(event.getEntity() instanceof Player)) return;
+        if (!GoetySchoolGlyphs.isAllowedCasterTool(event.context)) return;
         ItemStack book = event.context.getCasterTool();
-        if (!(book.getItem() instanceof SpellBook)) return;
         Spell spell = event.spell;
         Conversion conversion = match(spell);
         if (conversion == null) return; // Leave other casts to Ars, including mana and effects.

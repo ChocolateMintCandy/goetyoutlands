@@ -1,0 +1,17 @@
+{
+  "name": "Shadowbound Cuirass",
+  "icon": "goety_outlands:ten_shadows_chestplate",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:ten_shadows_chestplate",
+      "text": "A Dark Chestplate reinforced with Shadowbound Ingots through a Forge Ritual, anchoring the set's shadow lattice.$(br2)Each piece grants 5% Soul Cost discount and 5% all-damage reduction. With the full set worn, sneak and press the Armor Ability key (default P) to open the Shadow Roster and select up to 5 bound servants across pages."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:ten_shadows_chestplate"
+    }
+  ]
+}

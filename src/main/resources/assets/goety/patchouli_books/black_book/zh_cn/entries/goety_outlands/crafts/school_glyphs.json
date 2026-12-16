@@ -1,0 +1,68 @@
+{
+  "name": "学派魔符",
+  "icon": "goety_outlands:glyph_goety_none",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 8,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "十一种学派魔符将诡厄巫法的学派之力引入新生魔艺法术之中，可嵌入法术组合并与对应聚晶及织咒体系产生联动。$(br2)所有学派魔符均在法术抄写台制作，每枚消耗 27 点经验值（非 27 级）及后续各页列出的材料。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_none",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 觉醒绿宝石 ×1$(br)- 魔法布料 ×2$(br)- 灵质 ×2"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_necromancy",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 精神布料 ×1$(br)- 坟尘 ×3$(br)- 墓穴石 ×2"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_nether",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 愤怒之质 ×1$(br)- 下界疣蛋 ×1$(br)- 砰砰疣 ×2"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_ill",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 野蛮之牙 ×1$(br)- 苍白金属锭 ×2$(br)- 觉醒绿宝石 ×1"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_frost",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 极寒冰灯 ×1$(br)- 寒冷布料 ×1$(br)- 雪砖 ×3"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_geomancy",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 觉醒绿宝石 ×1$(br)- 粉砂岩 ×2$(br)- 岩屑尘 ×3"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_wind",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 风袭树苗 ×1$(br)- 烈风布料 ×1$(br)- 玉 ×2"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_storm",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 烈风布料 ×1$(br)- 铁制地牢锁链 ×3$(br)- 觉醒绿宝石 ×1"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_abyss",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 海洋之心 ×1$(br)- 增生之根 ×2$(br)- 毒牙 ×1$(br)- 寒冷布料 ×1"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_wild",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 大王花 ×1$(br)- 速生之种 ×3$(br)- 蜘蛛卵 ×1"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_void",
+      "text": "法术抄写台消耗：27 点经验值$(br2)所需材料：$(br)- 虚空块 ×1$(br)- 紫颂植株 ×2$(br)- 末地烛蜡块 ×1"
+    }
+  ]
+}

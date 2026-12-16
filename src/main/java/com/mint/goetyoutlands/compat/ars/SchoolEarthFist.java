@@ -2,11 +2,17 @@ package com.mint.goetyoutlands.compat.ars;
 
 import com.Polarice3.Goety.common.entities.projectiles.EarthFist;
 import com.Polarice3.Goety.common.magic.ModSpells;
+import com.Polarice3.Goety.config.SpellConfig;
 import com.Polarice3.Goety.init.ModSounds;
+import com.Polarice3.Goety.utils.WandUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellProjectileHitEvent;
+import com.hollingsworth.arsnouveau.api.spell.AbstractAugment;
 import com.hollingsworth.arsnouveau.api.spell.IContextAttachment;
+import com.hollingsworth.arsnouveau.api.spell.Spell;
 import com.hollingsworth.arsnouveau.common.entity.EntityProjectileSpell;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAmplify;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentDampen;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectLaunch;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.core.BlockPos;
@@ -22,10 +28,17 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.util.Set;
+
 public final class SchoolEarthFist {
     private static final ResourceLocation IMPACT = ResourceLocation.fromNamespaceAndPath(goety_outlands.MOD_ID, "earth_fist_impact");
+    private static final Set<AbstractAugment> ALLOWED = Set.of(AugmentAmplify.INSTANCE, AugmentDampen.INSTANCE);
 
     private SchoolEarthFist() {}
+
+    private static boolean matches(Spell spell, int index) {
+        return GoetySchoolGlyphs.markedSchoolAt(spell, index, EffectLaunch.INSTANCE, GoetySchoolGlyphs.GEOMANCY, ALLOWED);
+    }
 
     private record Impact(HitResult hit, Vec3 origin, float yaw) implements IContextAttachment {
         @Override public ResourceLocation id() { return IMPACT; }
@@ -45,7 +58,7 @@ public final class SchoolEarthFist {
             point = new Vec3(point.x, target.getY(), point.z);
         } else if (!(hit instanceof BlockHitResult) || hit.getType() != HitResult.Type.BLOCK) return;
         for (int i = first; i < resolver.spell.recipe.size(); i++) {
-            if (!GoetySchoolGlyphs.plainGeomancyAt(resolver.spell, i, EffectLaunch.INSTANCE)) continue;
+            if (!matches(resolver.spell, i)) continue;
             // Split projectiles share a resolver. Isolate it before Ars queues even the first Delay.
             shot.spellResolver = resolver.clone();
             var context = shot.spellResolver.spellContext;
@@ -61,7 +74,7 @@ public final class SchoolEarthFist {
     public static void resolveLaunch(EffectResolveEvent.Pre event) {
         if (event.resolveEffect != EffectLaunch.INSTANCE || !(event.world instanceof ServerLevel level)
                 || !(event.shooter instanceof ServerPlayer owner) || !GoetySchoolGlyphs.rootPlayerBook(event.context, owner)
-                || !GoetySchoolGlyphs.singleGeomancyEffect(event)) return;
+                || !matches(event.spell, event.context.getCurrentIndex() - 1)) return;
         Impact impact = event.context.getAttachment(IMPACT);
         if (impact == null || impact.hit != event.rayTraceResult) return;
         event.setCanceled(true); // The fist selects its own victims; the resolver keeps the projectile's original hit.
@@ -73,6 +86,8 @@ public final class SchoolEarthFist {
         EarthFist fist = new EarthFist(level, impact.origin, owner);
         fist.setYRot(impact.yaw);
         fist.setWarmupDelayTicks(10);
+        float baseDamage = SpellConfig.EarthFistDamage.get().floatValue() * WandUtil.damageMultiply();
+        fist.setExtraDamage(Math.max(-baseDamage + 0.5F, (float) event.spellStats.getAmpMultiplier()));
         if (level.addFreshEntity(fist)) ModSpells.EARTH_PUNCH.playSound(level, fist, ModSounds.RUMBLE.get());
     }
 }

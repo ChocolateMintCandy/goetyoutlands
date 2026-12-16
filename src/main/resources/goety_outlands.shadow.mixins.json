@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.mint.goetyoutlands.mixin",
   "compatibilityLevel": "JAVA_17",
+  "refmap": "goety_outlands.shadow.refmap.json",
   "mixins": ["ShadowSummonSourceMixin", "TenShadowsIgnitionMixin", "TenShadowsIgnitionMixin$BlastImpulse",
     "TenShadowsEnvironmentMixin", "TenShadowsStatusMixin", "TenShadowsStatusMixin$Hidden"],
   "client": ["client.ShadowWorldRenderMixin"],

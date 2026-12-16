@@ -9,10 +9,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -29,7 +28,7 @@ public final class TenShadowsMotionSync {
             new RangedAttribute("attribute.name.goety_outlands.ten_shadows_motion", 0, 0, 127).setSyncable(true));
 
     private TenShadowsMotionSync() {}
-    @SubscribeEvent public static void construct(FMLConstructModEvent event) { ATTRIBUTES.register(FMLJavaModLoadingContext.get().getModEventBus()); }
+    public static void register(IEventBus modBus) { ATTRIBUTES.register(modBus); }
     @SubscribeEvent public static void attach(EntityAttributeModificationEvent event) { event.add(EntityType.PLAYER, MOTION.get()); }
 
     public static int read(Player wearer) {

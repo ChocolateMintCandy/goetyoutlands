@@ -1,0 +1,17 @@
+{
+  "name": "Shadowbound Boots",
+  "icon": "goety_outlands:ten_shadows_boots",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:ten_shadows_boots",
+      "text": "Dark Boots forged with Shadowbound Ingots through a Forge Ritual, steadying your stance as threats are analyzed.$(br2)Each piece grants 5% Soul Cost discount and 5% all-damage reduction. Wearing the full set builds adaptation to repeated damage types (up to 70% including base reduction) and masters up to 5 phenomenon countermeasures."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:ten_shadows_boots"
+    }
+  ]
+}

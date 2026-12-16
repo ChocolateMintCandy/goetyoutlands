@@ -1,0 +1,68 @@
+{
+  "name": "School Glyphs",
+  "icon": "goety_outlands:glyph_goety_none",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 8,
+  "flag": "mod:ars_nouveau",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Eleven School Glyphs channel Goety's magical schools into Ars Nouveau spells, slotting into spell recipes to synergize with matching focuses and the Spellweaver set.$(br2)All School Glyphs are crafted at a Scribe's Table, each costing 27 experience points (not 27 levels) alongside the ingredients listed on the following pages."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_none",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Awakened Emerald$(br)- 2x Magic Fabric$(br)- 2x Ectoplasm"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_necromancy",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Spirit Fabric$(br)- 3x Grave Dust$(br)- 2x Crypt Stone"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_nether",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Raging Matter$(br)- 1x Wartful Egg$(br)- 2x Snap Warts"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_ill",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Savage Tooth$(br)- 2x Pale Steel Ingot$(br)- 1x Awakened Emerald"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_frost",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Freezing Lamp$(br)- 1x Chill Fabric$(br)- 3x Snow Bricks"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_geomancy",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Awakened Emerald$(br)- 2x Siltstone$(br)- 3x Detritus Dust"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_wind",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Windswept Sapling$(br)- 1x Gale Fabric$(br)- 2x Jade"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_storm",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Gale Fabric$(br)- 3x Iron Dungeon Chain$(br)- 1x Awakened Emerald"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_abyss",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Heart of the Sea$(br)- 2x Overgrown Roots$(br)- 1x Venomous Fang$(br)- 1x Chill Fabric"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_wild",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Corpse Blossom$(br)- 3x Quick Growing Seed$(br)- 1x Spider Egg"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:glyph_goety_void",
+      "text": "Scribe's Table Cost: 27 XP points$(br2)Ingredients:$(br)- 1x Void Block$(br)- 2x Chorus Growth$(br)- 1x End Rod Block"
+    }
+  ]
+}

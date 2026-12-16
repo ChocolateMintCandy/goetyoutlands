@@ -6,7 +6,6 @@ import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellProjectileHitEvent;
 import com.hollingsworth.arsnouveau.api.spell.SpellResolver;
 import com.hollingsworth.arsnouveau.common.entity.EntityProjectileSpell;
-import com.hollingsworth.arsnouveau.common.items.SpellBook;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentPierce;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentSplit;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSnare;
@@ -30,7 +29,7 @@ public final class SchoolEntangling {
         SpellResolver resolver = shot.spellResolver;
         if (shot.getClass() != EntityProjectileSpell.class || resolver == null || !(shot.getOwner() instanceof ServerPlayer owner)
                 || resolver.spell.getCastMethod() != MethodProjectile.INSTANCE || !EffectSnare.INSTANCE.isRealPlayer(owner)
-                || !(resolver.spellContext.getCasterTool().getItem() instanceof SpellBook) || !GoetySchoolGlyphs.WILD.isEnabled()
+                || !GoetySchoolGlyphs.isAllowedCasterTool(resolver.spellContext) || !GoetySchoolGlyphs.WILD.isEnabled()
                 || !EffectSnare.INSTANCE.isEnabled() || !GoetySchoolGlyphs.hasWildEffect(resolver.spell, EffectSnare.INSTANCE)) return;
         if (resolver.spell.getBuffsAtIndex(0, owner, AugmentSplit.INSTANCE) == 0
                 && resolver.spell.getBuffsAtIndex(0, owner, AugmentPierce.INSTANCE) == 0) return;
@@ -44,7 +43,7 @@ public final class SchoolEntangling {
         EffectSnare snare = EffectSnare.INSTANCE;
         if (event.resolveEffect != snare || !(event.world instanceof ServerLevel level)
                 || !(event.shooter instanceof ServerPlayer owner) || !snare.isRealPlayer(owner)
-                || !(event.context.getCasterTool().getItem() instanceof SpellBook) || !GoetySchoolGlyphs.WILD.isEnabled()
+                || !GoetySchoolGlyphs.isAllowedCasterTool(event.context) || !GoetySchoolGlyphs.WILD.isEnabled()
                 || !event.spellStats.hasBuff(GoetySchoolGlyphs.WILD) || !(event.rayTraceResult instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof LivingEntity target)) return;
         var method = event.spell.getCastMethod();

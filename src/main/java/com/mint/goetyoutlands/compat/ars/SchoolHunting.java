@@ -12,7 +12,6 @@ import com.Polarice3.Goety.utils.BlockFinder;
 import com.Polarice3.Goety.utils.MobUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellCastEvent;
-import com.hollingsworth.arsnouveau.common.items.SpellBook;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonWolves;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
 import net.minecraft.core.BlockPos;
@@ -41,7 +40,7 @@ public final class SchoolHunting {
 
     @SubscribeEvent
     public static void rememberCastMode(SpellCastEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.context.getCasterTool().getItem() instanceof SpellBook
+        if (event.getEntity() instanceof ServerPlayer player && GoetySchoolGlyphs.isAllowedCasterTool(event.context)
                 && event.spell.getCastMethod() == MethodSelf.INSTANCE && GoetySchoolGlyphs.WILD.isEnabled()
                 && GoetySchoolGlyphs.hasWildEffect(event.spell, EffectSummonWolves.INSTANCE)) {
             event.context.tag.putBoolean(RECALL, player.isShiftKeyDown() || player.isCrouching());
@@ -53,7 +52,7 @@ public final class SchoolHunting {
         EffectSummonWolves wolves = EffectSummonWolves.INSTANCE;
         if (event.resolveEffect != wolves || event.spell.getCastMethod() != MethodSelf.INSTANCE
                 || !(event.world instanceof ServerLevel level) || !(event.shooter instanceof ServerPlayer owner)
-                || !(event.context.getCasterTool().getItem() instanceof SpellBook) || !wolves.isRealPlayer(owner)
+                || !GoetySchoolGlyphs.isAllowedCasterTool(event.context) || !wolves.isRealPlayer(owner)
                 || !(event.rayTraceResult instanceof EntityHitResult hit) || hit.getEntity() != owner
                 || !GoetySchoolGlyphs.WILD.isEnabled() || !event.spellStats.hasBuff(GoetySchoolGlyphs.WILD)
                 || !(ModSpells.HUNTING instanceof HuntingSpell hunt)) return;

@@ -9,7 +9,6 @@ import com.Polarice3.Goety.common.magic.spells.VexSpell;
 import com.Polarice3.Goety.utils.MobUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellCastEvent;
-import com.hollingsworth.arsnouveau.common.items.SpellBook;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonVex;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
 import net.minecraft.core.BlockPos;
@@ -38,7 +37,7 @@ public final class SchoolVexing {
 
     @SubscribeEvent
     public static void rememberCastMode(SpellCastEvent event) {
-        if (event.getEntity() instanceof ServerPlayer owner && event.context.getCasterTool().getItem() instanceof SpellBook
+        if (event.getEntity() instanceof ServerPlayer owner && GoetySchoolGlyphs.isAllowedCasterTool(event.context)
                 && event.spell.getCastMethod() == MethodSelf.INSTANCE && event.spell.recipe.contains(EffectSummonVex.INSTANCE)
                 && event.spell.recipe.contains(GoetySchoolGlyphs.ILL)) {
             // A delay must not turn a dismissal into a summon when the player releases sneak.
@@ -51,7 +50,7 @@ public final class SchoolVexing {
         EffectSummonVex glyph = EffectSummonVex.INSTANCE;
         if (event.resolveEffect != glyph || event.spell.getCastMethod() != MethodSelf.INSTANCE
                 || !(event.world instanceof ServerLevel level) || !(event.shooter instanceof ServerPlayer owner)
-                || !(event.context.getCasterTool().getItem() instanceof SpellBook) || !glyph.isRealPlayer(owner)
+                || !GoetySchoolGlyphs.isAllowedCasterTool(event.context) || !glyph.isRealPlayer(owner)
                 || !(event.rayTraceResult instanceof EntityHitResult hit) || hit.getEntity() != owner
                 || !GoetySchoolGlyphs.ILL.isEnabled() || !event.spellStats.hasBuff(GoetySchoolGlyphs.ILL)
                 || !(ModSpells.VEXING instanceof VexSpell spell)) return;

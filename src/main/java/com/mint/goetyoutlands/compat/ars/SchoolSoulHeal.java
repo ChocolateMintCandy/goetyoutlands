@@ -8,7 +8,6 @@ import com.Polarice3.Goety.config.SpellConfig;
 import com.Polarice3.Goety.init.ModSounds;
 import com.Polarice3.Goety.utils.MobUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
-import com.hollingsworth.arsnouveau.common.items.SpellBook;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectHeal;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
 import net.minecraft.server.level.ServerLevel;
@@ -26,7 +25,7 @@ public final class SchoolSoulHeal {
     public static void resolveHeal(EffectResolveEvent.Pre event) {
         if (event.resolveEffect != EffectHeal.INSTANCE || event.spell.getCastMethod() != MethodSelf.INSTANCE
                 || !(event.world instanceof ServerLevel level) || !(event.shooter instanceof ServerPlayer caster)
-                || !(event.context.getCasterTool().getItem() instanceof SpellBook) || !EffectHeal.INSTANCE.isRealPlayer(caster)
+                || !GoetySchoolGlyphs.isAllowedCasterTool(event.context) || !EffectHeal.INSTANCE.isRealPlayer(caster)
                 || !(event.rayTraceResult instanceof EntityHitResult hit) || hit.getEntity() != caster
                 || !GoetySchoolGlyphs.MAGIC.isEnabled() || !event.spellStats.hasBuff(GoetySchoolGlyphs.MAGIC)
                 || !(ModSpells.SOUL_HEAL instanceof SoulHealSpell soulHeal)) return;

@@ -1,0 +1,17 @@
+{
+  "name": "Shadowbound Helm",
+  "icon": "goety_outlands:ten_shadows_helmet",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:ten_shadows_helmet",
+      "text": "Reforged from a Dark Helmet with a Chimera Core and Shadowbound Ingots via a Forge Ritual.$(br2)Each piece grants 5% Soul Cost discount and 5% all-damage reduction (20% full set). Wearing the full set awakens Shadowbinding: look at a visible owned servant within 6 blocks and press the Armor Ability key (default P) to bind it."
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:ten_shadows_helmet"
+    }
+  ]
+}

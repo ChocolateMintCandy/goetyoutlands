@@ -4,7 +4,6 @@ import com.Polarice3.Goety.config.SpellConfig;
 import com.Polarice3.Goety.utils.WandUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.spell.SpellStats;
-import com.hollingsworth.arsnouveau.common.items.SpellBook;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAccelerate;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectBurst;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectFangs;
@@ -30,11 +29,12 @@ public final class SchoolBiting {
     public static void resolveFangs(EffectResolveEvent.Pre event) {
         EffectFangs fangs = EffectFangs.INSTANCE;
         if (!(event.world instanceof ServerLevel level) || !(event.shooter instanceof ServerPlayer caster)
-                || !(event.context.getCasterTool().getItem() instanceof SpellBook) || !fangs.isRealPlayer(caster)
+                || !GoetySchoolGlyphs.isAllowedCasterTool(event.context) || !fangs.isRealPlayer(caster)
                 || !GoetySchoolGlyphs.ILL.isEnabled()) return;
 
         boolean areaHit = trackAreaSelection(event);
-        if (event.resolveEffect != fangs || !event.spellStats.hasBuff(GoetySchoolGlyphs.ILL)) return;
+        if (event.resolveEffect != fangs || !event.spellStats.hasBuff(GoetySchoolGlyphs.ILL)
+                || SchoolIllagerFangs.claims(event)) return;
         HitResult hit = event.rayTraceResult;
         if (hit == null || hit.getType() == HitResult.Type.MISS) return;
         boolean hitCaster = hit instanceof EntityHitResult entityHit && entityHit.getEntity() == caster;

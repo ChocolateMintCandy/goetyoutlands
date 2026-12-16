@@ -1,0 +1,17 @@
+{
+  "name": "缚影战靴",
+  "icon": "goety_outlands:ten_shadows_boots",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:ten_shadows_boots",
+      "text": "以缚影锭经锻造仪式锻成的黑暗战靴，可在连番攻势下稳住身形并解析灾厄。$(br2)单件提供 5% 灵魂消耗减免与 5% 全伤害减免。穿齐四件后可逐步适应同类伤害（含基础减伤最高 70%），并至多掌握 5 种现象反制。"
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:ten_shadows_boots"
+    }
+  ]
+}

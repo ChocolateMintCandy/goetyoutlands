@@ -14,6 +14,10 @@ import com.Polarice3.Goety.utils.SpellExplosion;
 import com.Polarice3.Goety.utils.WandUtil;
 import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.spell.AbstractAugment;
+import com.hollingsworth.arsnouveau.api.spell.SpellStats;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAOE;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentAmplify;
+import com.hollingsworth.arsnouveau.common.spell.augment.AugmentDampen;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectExplosion;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
 import net.minecraft.server.level.ServerLevel;
@@ -27,8 +31,11 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.util.Set;
+
 public final class SchoolDischarge {
     private static final ColorUtil COLOR = new ColorUtil(0xfef597);
+    private static final Set<AbstractAugment> ALLOWED = Set.of(AugmentAOE.INSTANCE, AugmentAmplify.INSTANCE, AugmentDampen.INSTANCE);
 
     private SchoolDischarge() {}
 
@@ -37,21 +44,28 @@ public final class SchoolDischarge {
         if (event.resolveEffect != EffectExplosion.INSTANCE || event.spell.getCastMethod() != MethodSelf.INSTANCE
                 || !MethodSelf.INSTANCE.isEnabled() || !(event.world instanceof ServerLevel level)
                 || !(event.shooter instanceof ServerPlayer owner) || !GoetySchoolGlyphs.rootPlayerBook(event.context, owner)
-                || !GoetySchoolGlyphs.singleSchoolEffect(event, GoetySchoolGlyphs.STORM)
+                || !GoetySchoolGlyphs.markedSchoolAt(event.spell, event.context.getCurrentIndex() - 1,
+                        EffectExplosion.INSTANCE, GoetySchoolGlyphs.STORM, ALLOWED)
                 || event.spell.recipe.get(1) instanceof AbstractAugment
                 || !(event.rayTraceResult instanceof EntityHitResult hit) || hit.getEntity() != owner) return;
         event.setCanceled(true);
-        if (owner.isAlive() && owner.serverLevel() == level) pulse(level, owner);
+        if (owner.isAlive() && owner.serverLevel() == level) pulse(level, owner, event.spellStats);
     }
 
-    private static void pulse(ServerLevel level, ServerPlayer owner) {
+    private static void pulse(ServerLevel level, ServerPlayer owner, SpellStats stats) {
         // SpellResult reads enchanted foci even from the other hand. Roll the ordinary discharge once for the whole pulse.
         var spell = ModSpells.DISCHARGE;
-        float radius = (float) spell.defaultStats().getRadius();
+        var explosion = EffectExplosion.INSTANCE;
+        double amp = stats.getAmpMultiplier();
+        float radius = (float) Math.max(1.0, spell.defaultStats().getRadius()
+                + explosion.AOE_BONUS.get() * stats.getAoeMultiplier()
+                + explosion.AMP_VALUE.get() * amp
+                - 0.5 * stats.getBuffCount(AugmentDampen.INSTANCE));
         float scale = WandUtil.damageMultiply();
         float min = SpellConfig.DischargeDamage.get().floatValue() * scale;
         float max = SpellConfig.DischargeMaxDamage.get().floatValue() * scale;
-        float damage = Mth.clamp(min + RandomUtil.nextInt(level.random, (int) (max - min)), min, max);
+        float rolled = Mth.clamp(min + RandomUtil.nextInt(level.random, (int) (max - min)), min, max);
+        float damage = Math.max(1.0F, rolled + (float) amp);
         new SpellExplosion(level, owner, ModDamageSource.directShock(owner), owner.blockPosition(), radius, damage) {
             @Override public void explodeHurt(Entity target, DamageSource source, double x, double y, double z, double seen, float dealt) {
                 if (!(target instanceof LivingEntity living)) return;

@@ -1,0 +1,17 @@
+{
+  "name": "缚影披甲",
+  "icon": "goety_outlands:ten_shadows_chestplate",
+  "category": "goety:goety_outlands/crafts",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "goety_outlands:ten_shadows_chestplate",
+      "text": "以缚影锭经锻造仪式强化的黑暗胸甲，承载着影域召唤与适应的躯干枢纽。$(br2)单件提供 5% 灵魂消耗减免与 5% 全伤害减免。穿齐四件后，潜行按盔甲能力键（默认 P）可打开缚影名册，跨页勾选至多 5 名已绑定仆从。"
+    },
+    {
+      "type": "goety:ritual",
+      "recipe": "goety_outlands:ten_shadows_chestplate"
+    }
+  ]
+}

@@ -17,8 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 abstract class ShadowWorldRenderMixin {
     // Vanilla world draws only. RenderLivingEvent does not include arbitrary add-on renderers.
-    // Named / Forge runtime aliases verified against the configured mappings; recheck on MC upgrades.
-    @Inject(method = {"renderEntity", "m_109517_"}, at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "renderEntity", at = @At("HEAD"), cancellable = true)
     private void outlands$drawProjection(Entity e, double camX, double camY, double camZ, float pt,
                                         PoseStack pose, MultiBufferSource buffers, CallbackInfo ci) {
         if (!(e instanceof LivingEntity living) || !MainShadows.isProjection(e)) return;
