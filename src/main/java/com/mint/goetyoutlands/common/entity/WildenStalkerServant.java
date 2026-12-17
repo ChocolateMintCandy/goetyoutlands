@@ -151,14 +151,14 @@ public final class WildenStalkerServant extends MagicSchoolServant implements Ge
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
-        if (level() instanceof ServerLevel level && isAlive()) WildenHuntData.get(level).setStalkerOwner(getUUID(), getOwnerId());
+        if (isAlive()) updateRoster(getOwnerId());
     }
 
     @Override
     public void setOwnerId(@Nullable UUID owner) {
         super.setOwnerId(owner);
         // A crouching spawn egg binds the servant after insertion.
-        if (isAddedToWorld() && isAlive() && level() instanceof ServerLevel level) WildenHuntData.get(level).setStalkerOwner(getUUID(), owner);
+        if (isAlive()) updateRoster(owner);
     }
 
     @Override
@@ -167,18 +167,20 @@ public final class WildenStalkerServant extends MagicSchoolServant implements Ge
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (dead) releaseSlot();
+        if (dead) updateRoster(null);
     }
 
     @Override
     public void remove(RemovalReason reason) {
         // Keep membership while unloaded or travelling between dimensions.
-        if (reason.shouldDestroy()) releaseSlot();
+        if (reason.shouldDestroy()) updateRoster(null);
         super.remove(reason);
     }
 
-    private void releaseSlot() {
-        if (isAddedToWorld() && level() instanceof ServerLevel level) WildenHuntData.get(level).setStalkerOwner(getUUID(), null);
+    private void updateRoster(@Nullable UUID owner) {
+        if (isAddedToWorld() && level() instanceof ServerLevel level) {
+            WildenHuntData.get(level).setStalkerOwner(getUUID(), WildenHunterServant.rosterOwner(this, owner));
+        }
     }
 
     public boolean isDiving() { return entityData.get(DIVING); }

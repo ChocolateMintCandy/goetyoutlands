@@ -5,6 +5,7 @@ import com.Polarice3.Goety.common.entities.ally.BlackWolf;
 
 import com.Polarice3.Goety.utils.MobUtil;
 import com.mint.goetyoutlands.common.data.WildenHuntData;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -114,14 +115,27 @@ public class WildenHunterServant extends MagicSchoolServant implements GeoEntity
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
-        if (level() instanceof ServerLevel level && isAlive()) WildenHuntData.get(level).setHunterOwner(getUUID(), getOwnerId());
+        if (isAlive()) updateRoster(getOwnerId());
     }
 
     @Override
     public void setOwnerId(@Nullable UUID owner) {
         super.setOwnerId(owner);
         // Goety also binds eggs after insertion; temporary entities created from jar/NBT previews do not count.
-        if (isAddedToWorld() && isAlive() && level() instanceof ServerLevel level) WildenHuntData.get(level).setHunterOwner(getUUID(), owner);
+        if (isAlive()) updateRoster(owner);
+    }
+
+    private void updateRoster(@Nullable UUID owner) {
+        if (isAddedToWorld() && level() instanceof ServerLevel level) {
+            WildenHuntData.get(level).setHunterOwner(getUUID(), rosterOwner(this, owner));
+        }
+    }
+
+    @Nullable
+    static UUID rosterOwner(MagicSchoolServant servant, @Nullable UUID owner) {
+        if (owner == null || !MainShadows.isAnyShadow(servant)) return owner;
+        // Shadow reinforcements count against their own chimera's cap, never the player's summon slots.
+        return isChimeraReinforcement(servant, owner) ? owner : null;
     }
 
     @Override
@@ -193,8 +207,12 @@ public class WildenHunterServant extends MagicSchoolServant implements GeoEntity
     @Nullable
     private UUID packChimera() {
         UUID owner = getOwnerId();
-        return owner != null && getPersistentData().hasUUID(WildenHuntData.CHIMERA_PACK)
-                && owner.equals(getPersistentData().getUUID(WildenHuntData.CHIMERA_PACK)) ? owner : null;
+        return owner != null && isChimeraReinforcement(this, owner) ? owner : null;
+    }
+
+    private static boolean isChimeraReinforcement(MagicSchoolServant servant, UUID owner) {
+        CompoundTag tag = servant.getPersistentData();
+        return tag.hasUUID(WildenHuntData.CHIMERA_PACK) && owner.equals(tag.getUUID(WildenHuntData.CHIMERA_PACK));
     }
 
     private static int availableWolfSlots(WildenHuntData data, UUID owner, @Nullable UUID chimera) {

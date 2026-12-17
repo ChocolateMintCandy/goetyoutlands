@@ -195,7 +195,9 @@ public final class WildenGuardianServant extends MagicSchoolServant implements G
     }
 
     private void updateRoster(@Nullable UUID owner) {
-        if (isAddedToWorld() && level() instanceof ServerLevel level) WildenHuntData.get(level).setGuardianOwner(getUUID(), owner);
+        if (isAddedToWorld() && level() instanceof ServerLevel level) {
+            WildenHuntData.get(level).setGuardianOwner(getUUID(), WildenHunterServant.rosterOwner(this, owner));
+        }
     }
 
     public boolean isDefending() { return entityData.get(DEFENDING); }

@@ -62,7 +62,8 @@ public final class OutlandsChimera extends Monster {
         boolean startingWalk(){return this==WALK_START || this==CLOSE_WALK_START;}
         boolean stoppingWalk(){return this==WALK_STOP || this==CLOSE_WALK_STOP;}
         boolean gait(){return walking() || startingWalk() || stoppingWalk();}
-        boolean mobileMount(){return this==AIM || this==ENERGY || this==GUN || this==LASER || this==MISSILE;}
+        boolean ranged(){return this==ENERGY || this==GUN || this==LASER || this==MISSILE;}
+        boolean mobileMount(){return this==AIM || this==SEARCH || ranged();}
         @Nullable public final String clip; // No whole-body clip for a folded pivot.
         public final boolean deployed; public final int duration;
         final String footImpact;
@@ -116,8 +117,8 @@ public final class OutlandsChimera extends Monster {
     private long visualStart;
     private float blendFromAge;
     private final WeaponSight terrain=new WeaponSight(level());
-    private int assailantId=-1,hiddenTarget=-1;
-    private long hiddenSince;
+    private int assailantId=-1,pendingAssailantId=-1,hiddenTarget=-1;
+    private long hiddenSince,steerUntil;
     @Nullable private LivingEntity resolvingWeaponHit;
 
     public OutlandsChimera(EntityType<? extends Monster> type, Level level){super(type,level);xpReward=75;setPersistenceRequired();}
@@ -163,7 +164,7 @@ public final class OutlandsChimera extends Monster {
         if(getSensing().hasLineOfSight(e)){hiddenTarget=-1;return true;}
         long now=level().getGameTime();
         if(hiddenTarget!=e.getId()){hiddenTarget=e.getId();hiddenSince=now;}
-        return now-hiddenSince<=8+Action.SEARCH.duration;
+        return now-hiddenSince<=OutlandsChimeraCombatGoal.SIGHT_GRACE+Action.SEARCH.duration;
     }
     @Override public boolean hasLineOfSight(Entity e){
         return e.level()==level() && terrain.trace(this,getEyePosition(),e.getEyePosition()).getType()==HitResult.Type.MISS;
@@ -210,7 +211,7 @@ public final class OutlandsChimera extends Monster {
         float health=getHealth(), absorption=getAbsorptionAmount();
         boolean hit=super.hurt(source,amount);
         if(!level().isClientSide && hit && (getHealth()<health || getAbsorptionAmount()<absorption)
-                && source.getEntity() instanceof LivingEntity attacker && canHitWithWeapon(attacker))assailantId=attacker.getId();
+                && source.getEntity() instanceof LivingEntity attacker && canHitWithWeapon(attacker))pendingAssailantId=attacker.getId();
         if(!level().isClientSide && hit && isAlive() && (getHealth()<health || getAbsorptionAmount()<absorption)){
             long now=level().getGameTime(),previous=entityData.get(HIT_CUE);
             if(previous==0 || now-(previous/2-1)>=8){
@@ -221,6 +222,22 @@ public final class OutlandsChimera extends Monster {
             }
         }
         return hit;
+    }
+    boolean preparingShot(){
+        Action a=action();
+        return a==Action.ACQUIRE || a==Action.BRACE || a==Action.AIM && level().getGameTime()<steerUntil;
+    }
+    private void updateRetaliation(){
+        if(pendingAssailantId==-1)return;
+        // Replacing the active id mid-shot also invalidates a non-player retaliatory target in enemy().
+        Action a=action();
+        if((preparingShot() || a.ranged() && age(0)<a.duration) && enemy(getTarget()))return;
+        int id=pendingAssailantId;
+        pendingAssailantId=-1;
+        if(id==assailantId)return;
+        double range=getAttributeValue(Attributes.FOLLOW_RANGE);
+        if(level().getEntity(id) instanceof LivingEntity attacker && canHitWithWeapon(attacker) && distanceToSqr(attacker)<=range*range)
+            assailantId=id;
     }
     private final class RetaliateGoal extends TargetGoal {
         RetaliateGoal(){super(OutlandsChimera.this,true);setFlags(EnumSet.of(Flag.TARGET));}
@@ -305,6 +322,8 @@ public final class OutlandsChimera extends Monster {
     void plant(Action foot){entityData.set(FOOT_START,level().getGameTime());entityData.set(FOOT,foot.ordinal());}
     void liftPlant(){entityData.set(FOOT,-1);}
     void begin(Action action){
+        // Only the final alignment after bracing gets a short grace period, not an indefinite idle aim.
+        steerUntil=action==Action.AIM && action()==Action.BRACE ? level().getGameTime()+10 : 0;
         entityData.set(ACTION,action.ordinal());
         entityData.set(START,action.footImpact!=null?entityData.get(FOOT_START):level().getGameTime());
     }
@@ -430,7 +449,11 @@ public final class OutlandsChimera extends Monster {
         double beforeX=getX(),beforeZ=getZ();
         walkPhase=Mth.positiveModulo(walkPhase+walkIncrement,19.2f);
         oldBody=body();oldYaw=yaw();oldPitch=pitch();oldStrideMix=strideMix;oldGaitAngle=gaitAngle;
-        if(!level().isClientSide && tickCount==0 && action()==Action.IDLE){chassis(getYRot());aim(body(),0);}super.tick();
+        if(!level().isClientSide){
+            if(tickCount==0 && action()==Action.IDLE){chassis(getYRot());aim(body(),0);}
+            updateRetaliation();
+        }
+        super.tick();
         double distance=Math.hypot(getX()-beforeX,getZ()-beforeZ);
         Action a=action();boolean broadside=a.mobileMount() && entityData.get(SIDESTEP) && onGround();
         if(a.walking() && lastGaitAction!=a)walkPhase=0;
