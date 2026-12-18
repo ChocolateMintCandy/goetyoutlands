@@ -172,6 +172,7 @@ public final class OutlandsChimera extends Monster {
     public WeaponSight weaponSight(){return terrain;}
     public float shotReach(){return entityData.get(SHOT_REACH);}
     void setShotReach(double reach){entityData.set(SHOT_REACH,(float)reach);}
+    void clearWeaponTrace(){setShotReach(0);entityData.set(BEAM_YAW,0f);entityData.set(BEAM_PITCH,0f);}
 
     /** Vanilla collider shapes on already present chunks only. Unknown terrain occludes a shot; it is not an impact. */
     public static final class WeaponSight implements BlockGetter {

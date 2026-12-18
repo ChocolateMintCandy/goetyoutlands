@@ -4,8 +4,13 @@
   "package": "com.mint.goetyoutlands.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "goety_outlands.shadow.refmap.json",
-  "mixins": ["ShadowSummonSourceMixin", "TenShadowsIgnitionMixin", "TenShadowsIgnitionMixin$BlastImpulse",
-    "TenShadowsEnvironmentMixin", "TenShadowsStatusMixin", "TenShadowsStatusMixin$Hidden"],
+  "mixins": ["ShadowSummonSourceMixin", "ShadowNecromancerMixin",
+    "ShadowSummonLimitMixin", "ShadowSummonLimitMixin$Focus", "NecromancerUpgradeMixin",
+    "ShadowServantLootMixin", "ShadowServantLootMixin$Pickup", "ShadowServantLootMixin$Mining",
+    "ShadowServantSupplyMixin", "ShadowServantSupplyMixin$Owner",
+    "ShadowCrusherSupplyMixin", "ShadowCrusherSupplyMixin$Materials", "ShadowCrusherSupplyMixin$Delivery",
+    "TenShadowsIgnitionMixin", "TenShadowsIgnitionMixin$BlastImpulse", "TenShadowsEnvironmentMixin",
+    "TenShadowsStatusMixin", "TenShadowsStatusMixin$Hidden"],
   "client": ["client.ShadowWorldRenderMixin"],
   "injectors": {"defaultRequire": 1}
 }

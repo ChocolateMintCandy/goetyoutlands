@@ -1,18 +1,33 @@
 package com.mint.goetyoutlands.common.shadow;
 
+import com.Polarice3.Goety.api.entities.IMobCrafter;
 import com.Polarice3.Goety.api.entities.IOwned;
 import com.Polarice3.Goety.api.entities.ally.IServant;
+import com.Polarice3.Goety.common.entities.ai.IllagerChestGoal;
+import com.Polarice3.Goety.common.entities.ai.MobCraftingGoal;
+import com.Polarice3.Goety.common.entities.ai.MobFurnaceGoal;
+import com.Polarice3.Goety.common.entities.ally.golem.MudGolem;
+import com.Polarice3.Goety.common.entities.ally.illager.AbstractIllagerServant;
+import com.Polarice3.Goety.common.entities.ally.illager.CrusherServant;
+import com.Polarice3.Goety.common.entities.ally.illager.raider.Prisoner;
+import com.Polarice3.Goety.common.entities.ally.illager.raider.RaiderServant;
+import com.Polarice3.Goety.common.entities.ally.illager.raider.Ravaged;
+import com.Polarice3.Goety.common.entities.projectiles.FlyingItem;
+import com.Polarice3.Goety.common.items.ModItems;
 import com.mint.goetyoutlands.goety_outlands;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
@@ -62,6 +77,29 @@ public final class ShadowLineage {
 
     static boolean child(Entity e) { return e instanceof IServant && e.getPersistentData().hasUUID(ROOT); }
 
+    // Run once before the first AI step, including when a surviving descendant reloads.
+    static void restrictItems(Mob mob) {
+        mob.setCanPickUpLoot(false);
+        if (mob instanceof RaiderServant) {
+            // Pickup flags do not cover direct transfers, workshop tasks or equipment swaps.
+            mob.removeAllGoals(goal -> goal instanceof RaiderServant.ObtainLeaderBannerGoal<?>
+                    || goal instanceof IllagerChestGoal<?> || goal instanceof Ravaged.FeedGoal
+                    || goal instanceof Prisoner.MiningGoal || goal instanceof Prisoner.ThrowItemGoal
+                    || goal instanceof AbstractIllagerServant.ThrowItemGoal
+                    || goal instanceof MobCraftingGoal<?> || goal instanceof MobFurnaceGoal<?>
+                    || goal instanceof CrusherServant.EquipArmorGoal || goal instanceof CrusherServant.EquipWeaponGoal
+                    || goal instanceof CrusherServant.EquipSaddleGoal || goal instanceof CrusherServant.RepairGolemGoal);
+            if (mob instanceof Prisoner prisoner) prisoner.setMining(false);
+            if (mob instanceof IMobCrafter crafter) {
+                // A reloaded crafter can still address its saved furnace from die(), even without the goal.
+                crafter.setFurnacePos(null);
+                crafter.setCraftTablePos(null);
+            }
+        } else if (mob instanceof MudGolem) {
+            mob.removeAllGoals(goal -> goal instanceof MudGolem.GolemHarvestGoal || goal instanceof MudGolem.GolemBonemealGoal);
+        }
+    }
+
     @Nullable
     private static LivingEntity caster(Entity actor) {
         if (actor instanceof LivingEntity living) return living;
@@ -97,10 +135,24 @@ public final class ShadowLineage {
         child.getPersistentData().putUUID(PARENT, parent);
     }
 
+    private static boolean isShadowRevival(ItemStack stack) {
+        if (!stack.is(ModItems.BLAZING_HELM.get()) && !stack.is(ModItems.HOWLING_SOUL.get())) return false;
+        // FlyingItem's owner is the recipient. The sealed servant retains its identity even after its family closes.
+        CompoundTag saved = stack.getTagElement("entity");
+        if (saved == null) return false;
+        if (saved.hasUUID("UUID") && MainShadows.isMainId(saved.getUUID("UUID"))) return true;
+        return saved.get("ForgeData") instanceof CompoundTag data && data.hasUUID(ROOT);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void identify(EntityJoinLevelEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof LivingEntity born)
-                || !(born instanceof IServant servant) || MainShadows.isProjection(born)) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        Entity entity = event.getEntity();
+        if (entity instanceof FlyingItem flying) {
+            if (!event.loadedFromDisk() && isShadowRevival(flying.getItem())) event.setCanceled(true);
+            return;
+        }
+        if (!(entity instanceof LivingEntity born) || !(born instanceof IServant servant) || MainShadows.isProjection(born)) return;
         if (child(born)) {
             // A real chunk reload may resume its still-active family; copied/captured NBT cannot create a new fighter.
             Family f = LIVE.get(born.getPersistentData().getUUID(ROOT));
@@ -148,6 +200,7 @@ public final class ShadowLineage {
         Family f = LIVE.get(child.getPersistentData().getUUID(ROOT));
         if (active(f, level) && f.children.add(child.getUUID())) {
             LIVE.put(child.getUUID(), f);
+            if (child instanceof Mob mob) restrictItems(mob);
             ShadowStrength.prepareChild(child, newborn);
         }
     }

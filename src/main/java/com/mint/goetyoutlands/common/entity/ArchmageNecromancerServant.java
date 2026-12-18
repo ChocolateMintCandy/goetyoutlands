@@ -27,6 +27,7 @@ import java.util.function.Predicate;
 import static com.mint.goetyoutlands.Config.ARCHMAGE_NECROMANCER;
 
 public class ArchmageNecromancerServant extends NecromancerServant {
+    private static final double FOLLOW_RANGE = 32.0D;
     private static final String ESSENCES_TAG = "RunicEssences";
     private static final String[] ATTUNEMENTS = {"water", "fire", "earth", "air"};
     private int unlockedEssences;
@@ -42,11 +43,13 @@ public class ArchmageNecromancerServant extends NecromancerServant {
 
     public static AttributeSupplier.Builder setCustomAttributes() {
         return NecromancerServant.setCustomAttributes()
+                .add(Attributes.FOLLOW_RANGE, FOLLOW_RANGE)
                 .add(Attributes.MAX_HEALTH, ARCHMAGE_NECROMANCER.baseHealth.getDefault())
                 .add(Attributes.ATTACK_DAMAGE, ARCHMAGE_NECROMANCER.baseAttackDamage.getDefault());
     }
 
     private void applyCombatAttributes() {
+        MobUtil.setBaseAttributes(getAttribute(Attributes.FOLLOW_RANGE), FOLLOW_RANGE);
         MobUtil.setBaseAttributes(getAttribute(Attributes.MAX_HEALTH), ARCHMAGE_NECROMANCER.maxHealthForLevel(getNecroLevel()));
         MobUtil.setBaseAttributes(getAttribute(Attributes.ATTACK_DAMAGE), ARCHMAGE_NECROMANCER.baseAttackDamage.get());
     }

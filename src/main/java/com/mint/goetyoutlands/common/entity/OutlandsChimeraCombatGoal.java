@@ -31,7 +31,7 @@ final class OutlandsChimeraCombatGoal extends Goal {
     private static final OutlandsChimera.Action[] FOOT_SLAMS={ARM,ARM_FL,ARM_MR,ARM_ML,ARM_BR,ARM_BL};
     static final int SIGHT_GRACE=8;
     private static final int FOOT_CONTACT_TICK=19, SEARCH_MOVE_TICKS=48;
-    private static final int SALVO_GROUND_GRACE=12, QUAD_TURN_LIMIT=40;
+    private static final int SALVO_GROUND_GRACE=12, QUAD_TURN_LIMIT=40, MISFIRE_WAIT=40;
     private static final double FOOT_START_REACH=3, CHASE_START=48, CHASE_STOP=36;
     private final CombatFootwork footwork=new CombatFootwork();
     private final float quadBias;
@@ -46,13 +46,12 @@ final class OutlandsChimeraCombatGoal extends Goal {
     private int pursuitId=-1, failedEnergyId=-1, clearEnergyTicks;
     private long lastClearTick=-2, lastQuadTurn=-2, quadTurnStart, quadProgressAt, quadYieldUntil;
     private float bestQuadError;
-    private long footStepTick=-2,footRetryAt,footProgressAt;
-    private int stepTarget=-1;
+    private long footStepTick=-2,footRetryAt,footProgressAt,footStepStart;
     private double footProgressX,footProgressZ;
     private float acquireYaw,acquirePitch,acquireTravel;
     private boolean braced;
     private boolean close,opener,fired;
-    private double nearGap;
+    private int stepTarget=-1;
     private int nextTube,lastGroundTick;
     private Vec3 salvoMark,laserDir;
 
@@ -69,9 +68,9 @@ final class OutlandsChimeraCombatGoal extends Goal {
     @Override public boolean canContinueToUse(){return canUse() || mob.action().deployed || mob.action().duration>0 || mob.action().walking();}
     @Override public void stop(){
         footwork.trackRange(null);footwork.stop();mob.getNavigation().stop();mob.liftPlant();
-        locked=null;tracked=null;braced=false;laserDir=null;close=false;lostSince=-1;nextCannonScan=0;
-        lastSeen=null;lastSeenId=pursuitId=failedEnergyId=stepTarget=-1;
-        lastQuadTurn=footStepTick=-2;quadYieldUntil=footRetryAt=0;pushedThisBurst.clear();posture(IDLE);
+        clearShot();tracked=null;braced=false;close=opener=false;lostSince=-1;nextCannonScan=0;
+        lastSeen=null;lastSeenId=pursuitId=failedEnergyId=-1;
+        lastQuadTurn=footStepTick=-2;quadYieldUntil=footRetryAt=0;posture(IDLE);
     }
     private void posture(OutlandsChimera.Action s){if(mob.action()!=s)mob.begin(s);}
     private Vec3 center(LivingEntity e){return e.getBoundingBox().getCenter();}
@@ -79,13 +78,15 @@ final class OutlandsChimeraCombatGoal extends Goal {
     private BlockHitResult clip(Vec3 from,Vec3 to){return mob.weaponSight().trace(mob,from,to);}
     private boolean clear(Vec3 a,Vec3 b){return clip(a,b).getType()==HitResult.Type.MISS;}
 
+    private enum Line { CLEAR, OFF_AXIS, BLOCKED }
+    // A scan may try several enemies. Keep the selected solution, not the last mount sampled.
+    private record Aim(Mount mount,LivingEntity target,float yaw,float pitch,Line line) {}
+
     /** Fixed Blockbench release pose. Off-centre sockets are measured about their joints, not fed back into the next turn. */
     private final class Mount {
         final Vec3 pivot;
         final double side,hingeAhead,hingeHeight,nose,above;
         final float restYaw,restPitch,min,max;
-        float yaw,pitch;
-        boolean blocked;
         final OutlandsChimera.Action release;
         final int releaseTick;
         final String socket;
@@ -102,39 +103,49 @@ final class OutlandsChimeraCombatGoal extends Goal {
             above=offset.y*dir.horizontalDistance()-(offset.x*x+offset.z*z)*dir.y;
             boolean top=socket.equals("gun");min=top?OutlandsChimeraRig.GUN_UP:OutlandsChimeraRig.MAIN_UP;max=top?OutlandsChimeraRig.GUN_DOWN:OutlandsChimeraRig.MAIN_DOWN;
         }
-        boolean plan(LivingEntity e){
-            blocked=false;
+        Aim plan(LivingEntity e){
             double b=Math.toRadians(mob.body()),cos=Math.cos(b),sin=Math.sin(b);
             Vec3 p=mob.position().add(pivot.x*cos-pivot.z*sin,pivot.y,pivot.x*sin+pivot.z*cos),end=center(e),d=end.subtract(p);
             double r=d.horizontalDistance(),flat2=r*r-side*side,rise=d.y-hingeHeight;
             // Inside the offset joint radius there is no ballistic solution, but there is still a bearing to follow.
-            yaw=r<.001?mob.yaw():OutlandsChimera.bearing(d)-restYaw;
-            pitch=Mth.clamp((float)-Math.toDegrees(Math.atan2(rise,Math.max(0,r-hingeAhead)))-restPitch,min,max);
-            if(flat2<=0)return false;
-            double ahead=Math.sqrt(flat2)-hingeAhead,hyp=Math.hypot(ahead,rise);
-            if(ahead<=0 || hyp<=Math.abs(above))return false;
+            double ahead=flat2>0?Math.sqrt(flat2)-hingeAhead:0,hyp=Math.hypot(ahead,rise);
+            if(ahead<=0 || hyp<=Math.abs(above)){
+                float yaw=r<.001?mob.yaw():OutlandsChimera.bearing(d)-restYaw;
+                float pitch=Mth.clamp((float)-Math.toDegrees(Math.atan2(rise,Math.max(0,r-hingeAhead)))-restPitch,min,max);
+                return new Aim(this,e,yaw,pitch,Line.OFF_AXIS);
+            }
             double heading=Math.atan2(-d.x,d.z)+Math.asin(side/r),tilt=Math.asin(above/hyp)-Math.atan2(rise,ahead);
-            yaw=Mth.wrapDegrees((float)Math.toDegrees(heading)-restYaw);
-            float required=(float)Math.toDegrees(tilt)-restPitch;pitch=Mth.clamp(required,min,max);
+            float yaw=Mth.wrapDegrees((float)Math.toDegrees(heading)-restYaw);
+            float required=(float)Math.toDegrees(tilt)-restPitch,pitch=Mth.clamp(required,min,max);
             double length=Math.sqrt(hyp*hyp-above*above)-nose;
-            if(length<0)return false;
+            if(length<0)return new Aim(this,e,yaw,pitch,Line.OFF_AXIS);
             var actual=releasePose.sample(release,releaseTick,mob.body(),yaw,pitch);
-            if(required!=pitch || actual.appliedPitch(socket)!=pitch)return reaches(actual,socket,e,this==energy);
+            if(required!=pitch || actual.appliedPitch(socket)!=pitch){
+                Line line=boreLine(actual,socket,e,this==energy);
+                // A clamped cannon still needs to open its angle, not search for a hidden enemy.
+                if(this==energy && line!=Line.CLEAR)line=Line.OFF_AXIS;
+                return new Aim(this,e,yaw,pitch,line);
+            }
             Vec3 axis=new Vec3(-Math.sin(heading)*Math.cos(tilt),-Math.sin(tilt),Math.cos(heading)*Math.cos(tilt));
-            Vec3 tip=end.subtract(axis.scale(length));blocked=!clear(p,tip) || !clear(tip,end);return !blocked;
+            Vec3 tip=end.subtract(axis.scale(length));
+            return new Aim(this,e,yaw,pitch,clear(p,tip) && clear(tip,end)?Line.CLEAR:Line.BLOCKED);
         }
     }
-    private boolean reaches(OutlandsChimeraRig.Pose pose,String socket,LivingEntity e,boolean area){
-        Vec3 tip=mob.position().add(pose.socket(socket));if(!clear(mob.position().add(pose.socket("turret_pivot")),tip))return false;
+    private Line boreLine(OutlandsChimeraRig.Pose pose,String socket,LivingEntity e,boolean area){
+        Vec3 tip=mob.position().add(pose.socket(socket));
+        if(!clear(mob.position().add(pose.socket("turret_pivot")),tip))return Line.BLOCKED;
         AABB box=e.getBoundingBox();double depth=tip.distanceTo(box.getCenter())+e.getBbWidth()+e.getBbHeight()+3;
         BlockHitResult block=clip(tip,tip.add(pose.forward(socket).scale(depth)));Vec3 end=block.getLocation();
         AABB direct=area?box:box.inflate(socket.equals("gun")?.06:.20);
-        if(direct.contains(tip) || direct.clip(tip,end).isPresent())return true;
-        return area && block.getType()==HitResult.Type.BLOCK && mob.weaponSight().loaded(block.getBlockPos()) && box.distanceToSqr(end)<=9 &&
-                clear(end.add(Vec3.atLowerCornerOf(block.getDirection().getNormal()).scale(.001)),center(e));
+        if(direct.contains(tip) || direct.clip(tip,end).isPresent())return Line.CLEAR;
+        if(block.getType()==HitResult.Type.MISS)return Line.OFF_AXIS;
+        if(area && mob.weaponSight().loaded(block.getBlockPos()) && box.distanceToSqr(end)<=9 &&
+                clear(end.add(Vec3.atLowerCornerOf(block.getDirection().getNormal()).scale(.001)),center(e)))return Line.CLEAR;
+        return Line.BLOCKED;
     }
-    private boolean steerMount(Mount mount,LivingEntity target){
-        float wantYaw=mount.yaw,wantPitch=mount.pitch;
+    private boolean steerMount(Aim aim){
+        Mount mount=aim.mount;LivingEntity target=aim.target;
+        float wantYaw=aim.yaw,wantPitch=aim.pitch;
         var foot=mob.footAction();
         if(mount==energy && foot!=null){
             // The planted chassis tilts under the independent turret. Correct the released bore, not the animated backswing.
@@ -145,34 +156,46 @@ final class OutlandsChimeraCombatGoal extends Goal {
             wantPitch=Mth.clamp(wantPitch+OutlandsChimera.elevation(to)-OutlandsChimera.elevation(axis),mount.min,mount.max);
         }else if(mount==gun || mount==returnGun){
             // Pitch rotates the offset gun before its authored sweep. Correct the midpoint, not every bullet's spread.
-            var pose=reference.sample(GUN,mount.releaseTick,mob.body(),wantYaw,wantPitch);
+            var pose=mount.releasePose; // The selected gun just sampled its own sweep midpoint in plan().
             Vec3 to=center(target).subtract(mob.position().add(pose.socket("gun"))),axis=pose.forward("gun");
             wantYaw+=Mth.wrapDegrees(OutlandsChimera.bearing(to)-OutlandsChimera.bearing(axis));
             wantPitch=Mth.clamp(wantPitch+OutlandsChimera.elevation(to)-OutlandsChimera.elevation(axis),mount.min,mount.max);
         }
         float dy=Mth.wrapDegrees(wantYaw-mob.yaw()),dp=wantPitch-mob.pitch();
         // Only an actual surface within the splash counts. A near miss in empty air is not an explosion.
-        if(mount==energy && foot==null && Math.abs(dy)<=8 && Math.abs(dp)<=8 && reaches(reference.sample(ENERGY,7,mob.body(),mob.yaw(),mob.pitch()),"muzzle",target,true))return true;
+        if(mount==energy && foot==null && Math.abs(dy)<=8 && Math.abs(dp)<=8 && boreLine(reference.sample(ENERGY,7,mob.body(),mob.yaw(),mob.pitch()),"muzzle",target,true)==Line.CLEAR)return true;
         mob.aim(mob.yaw()+Mth.clamp(dy,-3,3),mob.pitch()+Mth.clamp(dp,-3,3));
         return Math.abs(dy)<=3 && Math.abs(dp)<=3;
     }
-    private void faceTarget(Mount mount,LivingEntity e){
-        mount.plan(e);mob.aim(Mth.approachDegrees(mob.yaw(),mount.yaw,3),Mth.approach(mob.pitch(),mount.pitch,3));
+    private void faceTarget(Aim aim){
+        mob.aim(Mth.approachDegrees(mob.yaw(),aim.yaw,3),Mth.approach(mob.pitch(),aim.pitch,3));
     }
     private void levelTurret(){mob.aim(Mth.approachDegrees(mob.yaw(),mob.body(),4),Mth.approachDegrees(mob.pitch(),0,3));}
     private void enter(OutlandsChimera.Action a,LivingEntity target){
-        long now=mob.level().getGameTime();locked=target;fired=false;laserDir=null;pushedThisBurst.clear();
-        if(a==GUN || a==LASER)mob.setShotReach(0);
+        long now=mob.level().getGameTime();locked=a.ranged()?target:null;
         if(a==GUN)mob.gunReady=now+GUN_CD;if(a==LASER)mob.laserReady=now+LASER_CD;
-        if(a==MISSILE){nextTube=0;lastGroundTick=0;mob.missileReady=now+MISSILE_CD;}
+        if(a==MISSILE)mob.missileReady=now+MISSILE_CD;
         if(a==QUAD)mob.quadReady=now+QUAD_CD;
         if(a==ENERGY)failedEnergyId=-1;
         mob.begin(a);
     }
+    private void clearShot(){
+        if(mob.action()==LASER || mob.action()==GUN)mob.clearWeaponTrace();
+        locked=null;laserDir=salvoMark=null;nextTube=lastGroundTick=0;fired=false;pushedThisBurst.clear();
+    }
+    // Only a lost target or a proven mechanical miss can shorten an unspent cooldown.
+    private void misfire(OutlandsChimera.Action a){
+        if(!fired && locked!=null){
+            long retry=mob.level().getGameTime()+MISFIRE_WAIT;
+            if(a==GUN)mob.gunReady=Math.min(mob.gunReady,retry);
+            if(a==LASER)mob.laserReady=Math.min(mob.laserReady,retry);
+            if(a==MISSILE)mob.missileReady=Math.min(mob.missileReady,retry);
+        }
+        cancelWindup(a);
+    }
     private void cancelWindup(OutlandsChimera.Action a){
         if(a==ENERGY && !fired && locked!=null){failedEnergyId=locked.getId();clearEnergyTicks=0;lastClearTick=-2;}
-        if(a==LASER || a==GUN)mob.setShotReach(0);
-        locked=null;laserDir=null;posture(AIM);
+        clearShot();posture(AIM);
     }
     private boolean energyCanStart(LivingEntity target,boolean solution,long now){
         if(failedEnergyId!=target.getId())return solution;
@@ -182,9 +205,11 @@ final class OutlandsChimeraCombatGoal extends Goal {
         if(solution && clearEnergyTicks<energy.releaseTick)clearEnergyTicks++;
         return clearEnergyTicks==energy.releaseTick;
     }
-    private LivingEntity nearEnemy(){
-        double reach=close?7:6;AABB body=mob.getBoundingBox();nearGap=Double.MAX_VALUE;LivingEntity best=null;
-        // Keep only the nearest qualifying enemy; spectators and incidental mobs never suppress weapons.
+    private record FootPlan(LivingEntity target,OutlandsChimera.Action strike,Vec3 point,double gap) {}
+    private record CloseRange(LivingEntity nearest,double gap,FootPlan foot) {}
+    private CloseRange nearEnemy(boolean checkFeet,boolean allowStep){
+        double reach=close?7:6,nearGap=Double.MAX_VALUE;AABB body=mob.getBoundingBox();LivingEntity best=null;
+        // QUAD still uses the nearest threat. A different enemy may already be under a foot.
         mob.level().getEntities(LIVING,body.inflate(reach+.001),visibleEnemy,neighbours);
         for(int i=0;i<neighbours.size();i++){
             LivingEntity e=neighbours.get(i);
@@ -193,7 +218,9 @@ final class OutlandsChimeraCombatGoal extends Goal {
             double gap=boxGap(body,e.getBoundingBox());
             if(gap<=reach*reach && (gap<nearGap || gap==nearGap && e==mob.getTarget())){nearGap=gap;best=e;}
         }
-        neighbours.clear();close=best!=null;return best;
+        close=best!=null;
+        FootPlan foot=close && checkFeet?planFoot(body,reach*reach,allowStep):null;
+        neighbours.clear();return new CloseRange(best,nearGap,foot);
     }
     /** One owner for ranged chassis motion. Neither closing distance nor circling changes the upper attack clock. */
     private final class CombatFootwork {
@@ -359,9 +386,9 @@ final class OutlandsChimeraCombatGoal extends Goal {
     private void walkTo(LivingEntity target,boolean deployed){
         var walk=deployed?CLOSE_WALK:WALK;float want=OutlandsChimera.bearing(center(target).subtract(mob.position()));
         if(!mob.action().gait() && Math.abs(Mth.wrapDegrees(want-mob.body()))>12){
-            mob.getNavigation().stop();posture(deployed?TURN_AIM:TURN);mob.chassis(Mth.approachDegrees(mob.body(),want,1.5625f));if(deployed)faceTarget(energy,target);else levelTurret();return;
+            mob.getNavigation().stop();posture(deployed?TURN_AIM:TURN);mob.chassis(Mth.approachDegrees(mob.body(),want,1.5625f));if(deployed)faceTarget(energy.plan(target));else levelTurret();return;
         }
-        boolean start=mob.action()!=walk && !mob.action().startingWalk();mob.advanceWalk(deployed);if(deployed)faceTarget(energy,target);else levelTurret();
+        boolean start=mob.action()!=walk && !mob.action().startingWalk();mob.advanceWalk(deployed);if(deployed)faceTarget(energy.plan(target));else levelTurret();
         float speed=OutlandsChimera.gaitSpeed(mob.action(),mob.age(0));
         if(start || pursuitId!=target.getId() || mob.tickCount%12==0){
             pursuitId=target.getId();
@@ -375,11 +402,10 @@ final class OutlandsChimeraCombatGoal extends Goal {
         mob.getNavigation().setSpeedModifier(OutlandsChimera.gaitSpeed(mob.action(),mob.age(0)));
         return true;
     }
-    private void acquire(LivingEntity target,int t){
-        energy.plan(target);float yaw=energy.yaw;
-        acquireTravel+=Mth.wrapDegrees(yaw-acquireYaw-acquireTravel);
+    private void acquire(Aim aim,int t){
+        acquireTravel+=Mth.wrapDegrees(aim.yaw-acquireYaw-acquireTravel);
         float w=reference.acquisitionWeight(t);
-        mob.aim(acquireYaw+w*acquireTravel,Mth.lerp(w,acquirePitch,energy.pitch));
+        mob.aim(acquireYaw+w*acquireTravel,Mth.lerp(w,acquirePitch,aim.pitch));
     }
     private void plantChassis(){
         footwork.stop();mob.getNavigation().stop();
@@ -406,62 +432,72 @@ final class OutlandsChimeraCombatGoal extends Goal {
                 quadYieldUntil=now+ACQUIRE.duration+BRACE.duration+energy.releaseTick;
                 return false;
             }
-            mob.getNavigation().stop();posture(TURN_AIM);mob.chassis(Mth.approachDegrees(mob.body(),want,1.5625f));faceTarget(energy,target);return true;
+            footwork.stop();mob.getNavigation().stop();posture(TURN_AIM);mob.chassis(Mth.approachDegrees(mob.body(),want,1.5625f));faceTarget(energy.plan(target));return true;
         }
         plantChassis();mob.chassis(want);levelTurret();enter(QUAD,target);return true;
     }
-    /** Returns true only if the chassis needs to take an approach step instead of planting. */
-    private boolean approachFoot(LivingEntity target,boolean finishShot){
-        AABB bounds=target.getBoundingBox();
-        OutlandsChimera.Action selected=null;
-        Vec3 nearest=null;
-        double nearestDistance=Double.MAX_VALUE, strikeDistance=Double.MAX_VALUE;
-        // All six contact locators are fixed in chassis space, so the candidate poses share one sample.
+    // One chassis sample and at most one floor trace per locator, even in a crowd.
+    private FootPlan planFoot(AABB body,double reachSqr,boolean allowStep){
         var pose=reference.sample(ARM,FOOT_CONTACT_TICK,mob.body(),mob.yaw(),mob.pitch());
+        FootPlan best=null;double bestDistance=Double.MAX_VALUE;
         for(var foot:FOOT_SLAMS){
-            Vec3 point=mob.position().add(pose.socket(foot.footImpact));
-            double dx=point.x-Mth.clamp(point.x,bounds.minX,bounds.maxX);
-            double dz=point.z-Mth.clamp(point.z,bounds.minZ,bounds.maxZ);
-            double distance=dx*dx+dz*dz;
-            if(distance<nearestDistance){nearestDistance=distance;nearest=point;}
-            if(distance>FOOT_START_REACH*FOOT_START_REACH || distance>=strikeDistance)continue;
-            var ground=clip(point.add(0,1.5,0),point.add(0,-2,0));
-            if(ground.getType()==HitResult.Type.MISS)continue;
-            var hit=ground.getLocation().add(0,.035,0);
-            if(bounds.minY>hit.y+2.25 || bounds.maxY<hit.y-2.25 || !clear(hit.add(0,.25,0),center(target)))continue;
-            selected=foot;strikeDistance=distance;
+            Vec3 point=mob.position().add(pose.socket(foot.footImpact)),hit=null;
+            for(int i=0;i<neighbours.size();i++){
+                LivingEntity target=neighbours.get(i);AABB bounds=target.getBoundingBox();
+                if(bounds.minY>=body.maxY)continue;
+                double gap=boxGap(body,bounds);if(gap>reachSqr)continue;
+                double dx=point.x-Mth.clamp(point.x,bounds.minX,bounds.maxX);
+                double dz=point.z-Mth.clamp(point.z,bounds.minZ,bounds.maxZ);
+                double distance=dx*dx+dz*dz;
+                boolean step=distance>FOOT_START_REACH*FOOT_START_REACH;
+                if(step){
+                    if(!allowStep || distance>(FOOT_START_REACH+2)*(FOOT_START_REACH+2)
+                            || distance>=bestDistance || best!=null && best.strike!=null)continue;
+                }else if(best!=null && best.strike!=null && (gap>best.gap || gap==best.gap && distance>=bestDistance))continue;
+                if(hit==null){
+                    var floor=clip(point.add(0,1.5,0),point.add(0,-2,0));
+                    if(floor.getType()==HitResult.Type.MISS || !mob.weaponSight().loaded(floor.getBlockPos()))break;
+                    hit=floor.getLocation().add(0,.035,0);
+                }
+                if(bounds.minY>hit.y+2.25 || bounds.maxY<hit.y-2.25 || !clear(hit.add(0,.25,0),center(target)))continue;
+                best=new FootPlan(target,step?null:foot,point,gap);bestDistance=distance;
+            }
         }
-        if(selected!=null){plantChassis();mob.plant(selected);mob.armReady=mob.level().getGameTime()+ARM_CD;return false;}
-        if(finishShot || nearest==null)return false;
-        return stepIntoReach(target,nearest);
+        return best;
     }
-    private boolean stepIntoReach(LivingEntity target,Vec3 nearest){
-        long now=mob.level().getGameTime();int id=target.getId();
-        if(stepTarget!=id){stepTarget=id;footStepTick=-2;footRetryAt=0;}
-        if(now<footRetryAt)return false;
+    private void plant(FootPlan foot,long now){
+        plantChassis();mob.plant(foot.strike);mob.armReady=now+ARM_CD;
+    }
+    private boolean stepIntoReach(FootPlan foot,long now){
+        LivingEntity target=foot.target;
+        // Alternating summons cannot reset the progress check or buy unbounded approach time.
         boolean start=footStepTick!=now-1;
+        if(start)footStepStart=now;
+        if(now-footStepStart>=40)return deferStep(now);
         if(start || now-footProgressAt>=CLOSE_WALK_START.duration+8){
             double dx=mob.getX()-footProgressX,dz=mob.getZ()-footProgressZ;
             if(!start && dx*dx+dz*dz<.01)return deferStep(now);
             footProgressAt=now;footProgressX=mob.getX();footProgressZ=mob.getZ();
         }
-        var nav=mob.getNavigation();Vec3 step=center(target).subtract(nearest);
+        var nav=mob.getNavigation();Vec3 step=center(target).subtract(foot.point);
         // The chassis is ten blocks wide: a legal small correction can be inside vanilla's waypoint tolerance.
         double scale=2/Math.max(2,step.horizontalDistance()),dx=step.x*scale,dz=step.z*scale;
+        if(!footwork.knownLane(mob.getX(),mob.getZ(),mob.getX()+dx,mob.getZ()+dz))return deferStep(now);
         boolean direct=mob.onGround() && !mob.isInWater() && footwork.supported(mob.getX()+dx*.5,mob.getZ()+dz*.5)
                 && footwork.supported(mob.getX()+dx,mob.getZ()+dz) && !mob.level().getBlockCollisions(mob,
                 mob.getBoundingBox().deflate(.001).expandTowards(dx,0,dz)).iterator().hasNext();
         if(direct)nav.stop();
-        else if(start || nav.isDone() || mob.tickCount%12==0){
+        else if(start || stepTarget!=target.getId() || nav.isDone() || mob.tickCount%12==0){
             // A partial path ending against a wall is not a successful approach. Leave the turret available.
+            if(!footwork.knownLane(mob.getX(),mob.getZ(),mob.getX()+step.x,mob.getZ()+step.z))return deferStep(now);
             var path=nav.createPath(mob.getX()+step.x,mob.getY(),mob.getZ()+step.z,0);
-            if(path==null || !path.canReach() || path.isDone() || !nav.moveTo(path,0))return deferStep(now);
+            if(path==null || !path.canReach() || path.isDone() || !footwork.knownRoute(path) || !nav.moveTo(path,0))return deferStep(now);
         }
-        footStepTick=now;mob.advanceWalk(true);
+        stepTarget=target.getId();footStepTick=now;mob.advanceWalk(true);
         float speed=OutlandsChimera.gaitSpeed(mob.action(),mob.age(0));
         if(direct)mob.getMoveControl().setWantedPosition(mob.getX()+dx,mob.getY(),mob.getZ()+dz,speed);
         else nav.setSpeedModifier(speed);
-        faceTarget(energy,target);return true;
+        return true;
     }
     private boolean deferStep(long now){
         mob.getNavigation().stop();footRetryAt=now+20;footStepTick=-2;return false;
@@ -475,21 +511,25 @@ final class OutlandsChimeraCombatGoal extends Goal {
             if(ground.getType()!=HitResult.Type.MISS)mob.soundAt(ModSounds.ARM_IMPACT.get(),ground.getLocation(),1f);
         }else if(t==FOOT_CONTACT_TICK)slam(false);
     }
-    private LivingEntity cannonTarget(long now,LivingEntity primary){
+    private Aim cannonTarget(long now,LivingEntity primary){
         // Keep a paid-for lock even if vanilla now targets the enemy under a foot. Never set the vanilla target here.
-        if(mob.enemy(tracked) && (energy.plan(tracked) || energy.blocked && (lostSince<0 || now-lostSince<SIGHT_GRACE)))return tracked;
-        if(mob.enemy(primary) && primary!=tracked && energy.plan(primary))return primary;
+        Aim previous=mob.enemy(tracked)?energy.plan(tracked):null;
+        if(previous!=null && (previous.line==Line.CLEAR || previous.line==Line.BLOCKED && (lostSince<0 || now-lostSince<SIGHT_GRACE)))return previous;
+        Aim current=primary!=tracked && mob.enemy(primary)?energy.plan(primary):null;
+        if(current!=null && current.line==Line.CLEAR)return current;
         if(now>=nextCannonScan){
             nextCannonScan=now+12;
             mob.level().getEntities(LIVING,mob.getBoundingBox().inflate(48),visibleEnemy,neighbours);
-            LivingEntity best=null;double distance=Double.MAX_VALUE;
+            Aim best=null;double distance=Double.MAX_VALUE;
             for(int i=0;i<neighbours.size();i++){
                 LivingEntity e=neighbours.get(i);double d=mob.distanceToSqr(e);
-                if(d<distance && e!=tracked && e!=primary && energy.plan(e)){best=e;distance=d;}
+                if(d>=distance || e==tracked || e==primary)continue;
+                Aim candidate=energy.plan(e);
+                if(candidate.line==Line.CLEAR){best=candidate;distance=d;}
             }
             neighbours.clear();if(best!=null)return best;
         }
-        return mob.enemy(tracked)?tracked:mob.enemy(primary)?primary:null;
+        return previous!=null?previous:current;
     }
     private void blind(long now,LivingEntity target,boolean legsBusy,boolean mobile){
         if(target==null || target.getId()!=lastSeenId)lastSeen=null;
@@ -498,11 +538,13 @@ final class OutlandsChimeraCombatGoal extends Goal {
         if(now-lostSince<SIGHT_GRACE){
             footwork.stop();mob.getNavigation().stop();
             // Do not bank missed tubes or start a new shot while hidden. Already launched projectiles own themselves.
-            if(!fired && (a==ENERGY && mob.age(0)>=energy.releaseTick || a==LASER && mob.age(0)>=laser.releaseTick))cancelWindup(a);
-            else if(a==MISSILE || a==GUN || a==DEPLOY || a==QUAD){locked=null;posture(AIM);}
+            if(a==MISSILE || a==GUN || !fired && (a==ENERGY && mob.age(0)>=energy.releaseTick || a==LASER && mob.age(0)>=laser.releaseTick))cancelWindup(a);
+            else if(a==LASER)mob.setShotReach(0);
+            else if(a==DEPLOY || a==QUAD)posture(AIM);
             return;
         }
-        locked=null;tracked=null;braced=false;laserDir=null;
+        if(a.ranged())cancelWindup(a);
+        tracked=null;braced=false;
         if(a!=SEARCH){footwork.stop();mob.getNavigation().stop();mob.begin(SEARCH);}
         float age=mob.age(0);
         if(mobile && lastSeen!=null && age<SEARCH_MOVE_TICKS)footwork.reposition(lastSeen,true,now);
@@ -517,13 +559,22 @@ final class OutlandsChimeraCombatGoal extends Goal {
         footwork.trackRange(primaryVisible?primary:null);
         tickPlant();var a=mob.action();int t=(int)mob.age(0);
         if(a==QUAD && t<QUAD.duration){levelTurret();if(t==57)slam(true);return;}
-        LivingEntity near=nearEnemy();
+        // Settle the old commitment before a foot, a new target or SEARCH can replace the action.
+        if(a.ranged() && (t>=a.duration || !mob.enemy(locked))){
+            if(t>=a.duration){clearShot();posture(AIM);}else misfire(a);
+            a=mob.action();t=(int)mob.age(0);
+        }
+        boolean casting=a.ranged();
+        boolean checkFeet=(a.deployed || a==DEPLOY && t>=a.duration) && mob.footAction()==null && now>=mob.armReady && (!casting || a==ENERGY);
+        CloseRange threats=nearEnemy(checkFeet,!casting && now>=footRetryAt);
+        LivingEntity near=threats.nearest;FootPlan foot=threats.foot;
         if(!a.deployed && primaryVisible){lastSeenId=primary.getId();lastSeen=center(primary);}
-        if((a==DEPLOY || a==FOLD) && t<a.duration){if(near!=null && a==DEPLOY)faceTarget(energy,near);else if(a==FOLD)levelTurret();return;}
+        if((a==DEPLOY || a==FOLD) && t<a.duration){if(near!=null && a==DEPLOY)faceTarget(energy.plan(near));else if(a==FOLD)levelTurret();return;}
         if(!a.deployed && a!=DEPLOY){
             double discovery=mob.getAttributeValue(Attributes.FOLLOW_RANGE);
             if(near!=null || primaryVisible && (footwork.closingOn(primary) || !primary.onGround()
-                    || primary.getBoundingBox().minY>=mob.getBoundingBox().maxY || energy.plan(primary) || gun.plan(primary) || salvoGround(primary)!=null)){
+                    || primary.getBoundingBox().minY>=mob.getBoundingBox().maxY || energy.plan(primary).line==Line.CLEAR
+                    || gun.plan(primary).line==Line.CLEAR || salvoGround(primary)!=null)){
                 if(near==null && finishWalking())return;
                 mob.getNavigation().stop();tracked=null;braced=false;lostSince=-1;pursuitId=-1;opener=!close;mob.begin(DEPLOY);
                 if(!mob.startedCombat){mob.startedCombat=true;mob.gunReady=now+GUN_CD;mob.laserReady=now+LASER_CD;}
@@ -531,69 +582,92 @@ final class OutlandsChimeraCombatGoal extends Goal {
             else if(!finishWalking()){levelTurret();posture(IDLE);}
             return;
         }
-        boolean casting=a.ranged() && t<a.duration && mob.enemy(locked);
         if(near!=null){
-            opener=false;footwork.stop();
-            if(mob.footAction()==null && !casting && nearGap<=36 && now>=mob.quadReady && quadAttack(near,now))return;
-            // Only an actual planted foot reserves the gun, laser and racks; proximity does not cancel a paid cast.
-            if(mob.footAction()==null && (!casting || a==ENERGY) && nearGap<=16 && now>=mob.armReady)approachFoot(near,true);
+            opener=false;
+            if(mob.footAction()==null && !casting && threats.gap<=36 && now>=mob.quadReady && quadAttack(near,now))return;
+            if(foot!=null && foot.strike!=null && foot.gap<=16)plant(foot,now);
         }else if(finishWalking())return;
-        boolean planted=mob.footAction()!=null,mobile=near==null && !planted;
-        // Threat selection and foot placement must not redirect a committed weapon mid-animation.
-        LivingEntity target;
+        boolean planted=mob.footAction()!=null,mobile=!planted && (near==null || !casting && foot==null);
+        if(!mobile)footwork.stop();
+        // An unreachable close target must not monopolise the turret or prevent a change of angle.
+        LivingEntity target=valid?primary:near;
+        Aim main=null;
         if(casting)target=locked;
-        else if(planted)target=cannonTarget(now,primary);
-        else if(mob.preparingShot() && mob.enemy(tracked))target=tracked;
-        else target=valid?primary:near;
+        else if(!planted && mob.preparingShot() && mob.enemy(tracked))target=tracked;
+        else if(planted || near!=null && foot==null && boxGap(mob.getBoundingBox(),target.getBoundingBox())<=49){
+            main=cannonTarget(now,target);target=main==null?null:main.target;
+        }
         if(target==null || !(target==primary?primaryVisible:mob.hasLineOfSight(target))){
             blind(now,target,planted,mobile);return;
         }
         lastSeenId=target.getId();lastSeen=center(target);
-        boolean pivotClear=clear(muzzle("turret_pivot"),lastSeen);
-        boolean canEnergy=pivotClear && energy.plan(target),startEnergy=energyCanStart(target,canEnergy,now),other=!planted && (!opener || !startEnergy);
-        if(!pivotClear || !casting && !canEnergy && energy.blocked && !(other && (now>=mob.gunReady && gun.plan(target)
-                || now>=mob.laserReady && laser.plan(target) || now>=mob.missileReady && salvoGround(target)!=null))){
-            if(!casting && mobile && footwork.closingOn(target)){faceTarget(energy,target);posture(AIM);footwork.tick(target,now);}
+        if(!clear(muzzle("turret_pivot"),lastSeen)){
+            if(!casting && mobile && footwork.closingOn(target)){
+                faceTarget(main!=null?main:energy.plan(target));posture(AIM);footwork.tick(target,now);
+            }else blind(now,target,planted,mobile);
+            return;
+        }
+        if(casting){
+            lostSince=-1;
+            if(mobile)footwork.tick(target,now);else mob.getNavigation().stop();
+            if(a==MISSILE)salvo(t);else ranged(a,t);return;
+        }
+        if(main==null)main=energy.plan(target);
+        boolean canEnergy=main.line==Line.CLEAR,startEnergy=energyCanStart(target,canEnergy,now);
+        boolean deciding=tracked==target && ((a!=ACQUIRE && a!=BRACE) || t>=a.duration);
+        var next=ENERGY;Aim chosen=main;Vec3 mark=null;
+        // Earlier ready time wins; ties retain the rack > laser > gun order. Do not probe a loser twice.
+        if(!planted && (!opener || !startEnergy) && (deciding || main.line==Line.BLOCKED)){
+            long earliest=now;
+            if(mob.gunReady<=earliest){
+                Aim aim=gun.plan(target);
+                if(aim.line==Line.CLEAR){next=GUN;chosen=aim;earliest=mob.gunReady;}
+            }
+            if(mob.laserReady<=earliest){
+                Aim aim=laser.plan(target);
+                if(aim.line==Line.CLEAR){next=LASER;chosen=aim;earliest=mob.laserReady;}
+            }
+            if(mob.missileReady<=earliest && target.onGround()){
+                mark=groundBelow(target.position());
+                if(mark!=null)next=MISSILE;
+            }
+        }
+        if(main.line==Line.BLOCKED && next==ENERGY){
+            if(mobile && footwork.closingOn(target)){faceTarget(main);posture(AIM);footwork.tick(target,now);}
             else blind(now,target,planted,mobile);
             return;
         }
         lostSince=-1;
-        a=mob.action();t=(int)mob.age(0);
         if(tracked!=target){
-            footwork.stop();mob.getNavigation().stop();tracked=target;locked=null;laserDir=null;braced=false;
-            acquireYaw=mob.yaw();acquirePitch=mob.pitch();acquireTravel=0;mob.begin(ACQUIRE);acquire(target,0);return;
+            footwork.stop();mob.getNavigation().stop();tracked=target;braced=false;
+            acquireYaw=mob.yaw();acquirePitch=mob.pitch();acquireTravel=0;mob.begin(ACQUIRE);acquire(main,0);return;
         }
-        if(casting){
-            if(mobile)footwork.tick(target,now);else mob.getNavigation().stop();
-            if(a==MISSILE)salvo(t);else ranged(a,t);return;
-        }
-        if(a==ACQUIRE){acquire(target,t);if(t<ACQUIRE.duration)return;}
-        if(a==BRACE && t<BRACE.duration){if(canEnergy)steerMount(energy,target);else faceTarget(energy,target);return;}
+        if(a==ACQUIRE){acquire(main,t);if(t<ACQUIRE.duration)return;}
+        if(a==BRACE && t<BRACE.duration){if(canEnergy)steerMount(main);else faceTarget(main);return;}
         if(a==BRACE)braced=true;
-        boolean canGun=other && now>=mob.gunReady && gun.plan(target);
-        boolean canLaser=other && now>=mob.laserReady && laser.plan(target);
-        Vec3 mark=other && now>=mob.missileReady ? salvoGround(target) : null;
-        var next=canLaser && (!canGun || mob.laserReady<=mob.gunReady)?LASER:canGun?GUN:ENERGY;
-        if(mark!=null && (next==ENERGY || mob.missileReady<=(next==GUN?mob.gunReady:mob.laserReady)))next=MISSILE;
         if(next==ENERGY && !startEnergy){
+            if(!canEnergy && !planted && foot!=null){
+                if(foot.strike!=null){plant(foot,now);planted=true;}
+                else if(stepIntoReach(foot,now)){faceTarget(foot.target==target?main:energy.plan(foot.target));return;}
+                else mobile=true;
+            }
+            faceTarget(main);
             if(mobile && !canEnergy && (!footwork.closingOn(target) || target.getBoundingBox().minY>=mob.getBoundingBox().maxY)){
-                faceTarget(energy,target);posture(AIM);
+                posture(AIM);
                 if(mob.age(0)>=SIGHT_GRACE)footwork.reposition(lastSeen,false,now);
                 else footwork.stop();
                 return;
             }
-            if(mobile && footwork.closingOn(target)){faceTarget(energy,target);posture(AIM);footwork.tick(target,now);return;}
-            footwork.stop();
-            if(!canEnergy && near!=null && !planted && now>=mob.armReady && approachFoot(near,false))return;
-            mob.getNavigation().stop();faceTarget(energy,target);posture(mob.footAction()!=null?mob.footAction():AIM);return;
+            if(mobile && footwork.closingOn(target)){posture(AIM);footwork.tick(target,now);return;}
+            footwork.stop();mob.getNavigation().stop();posture(planted?mob.footAction():AIM);return;
         }
         if(!braced){footwork.stop();mob.getNavigation().stop();mob.begin(BRACE);return;}
-        if(mobile)footwork.tick(target,now);else mob.getNavigation().stop();
+        if(mobile && near==null)footwork.tick(target,now);else {footwork.stop();mob.getNavigation().stop();}
         if(next==MISSILE){
-            if(!steerRack(target)){posture(AIM);return;}
+            if(!steerRack(main)){posture(AIM);return;}
             salvoMark=mark; // The target may jump before the first tube opens.
             enter(MISSILE,target);
-        }else if(steerMount(next==GUN?gun:next==LASER?laser:energy,target))enter(next,target);
+        }else if(steerMount(chosen))enter(next,target);
         else posture(AIM);
     }
     private Vec3 salvoGround(LivingEntity e){
@@ -604,9 +678,9 @@ final class OutlandsChimeraCombatGoal extends Goal {
         var hit=clip(foot.add(0,.15,0),foot.add(0,-1.5,0));
         return hit.getType()==HitResult.Type.MISS || !mob.weaponSight().loaded(hit.getBlockPos()) ? null : hit.getLocation();
     }
-    private boolean steerRack(LivingEntity e){
-        float want=OutlandsChimera.bearing(e.position().subtract(muzzle("turret_pivot")));
-        energy.plan(e);mob.aim(Mth.approachDegrees(mob.yaw(),want,3),Mth.approach(mob.pitch(),energy.pitch,3));
+    private boolean steerRack(Aim main){
+        float want=OutlandsChimera.bearing(main.target.position().subtract(muzzle("turret_pivot")));
+        mob.aim(Mth.approachDegrees(mob.yaw(),want,3),Mth.approach(mob.pitch(),main.pitch,3));
         return Math.abs(Mth.wrapDegrees(want-mob.yaw()))<=3; // Side racks inherit yaw, not barrel elevation.
     }
     private void salvo(int t){
@@ -616,7 +690,7 @@ final class OutlandsChimeraCombatGoal extends Goal {
             salvoMark=groundBelow(locked.position());
             if(salvoMark==null){cancelWindup(MISSILE);return;}
             lastGroundTick=t;
-            steerRack(locked);
+            steerRack(energy.plan(locked));
         }else if(t-lastGroundTick>SALVO_GROUND_GRACE){cancelWindup(MISSILE);return;}
         while(nextTube<OutlandsChimeraRig.TUBES && t>OutlandsChimeraRig.INSTANCE.releaseTick(nextTube))nextTube++;
         while(nextTube<OutlandsChimeraRig.TUBES && t==OutlandsChimeraRig.INSTANCE.releaseTick(nextTube)){
@@ -643,21 +717,28 @@ final class OutlandsChimeraCombatGoal extends Goal {
     private void ranged(OutlandsChimera.Action a,int t){
         String socket=a==GUN?"gun":"muzzle";
         if(!fired || a==GUN){
-            if(!mob.enemy(locked)){posture(AIM);locked=null;return;}
+            if(!mob.enemy(locked)){misfire(a);return;}
             Mount mount=a==GUN?(t<40?gun:returnGun):a==LASER?laser:energy;
-            if(!mount.plan(locked)){faceTarget(mount,locked);cancelWindup(a);return;}
-            steerMount(mount,locked);
+            Aim aim=mount.plan(locked);
+            if(aim.line!=Line.CLEAR){
+                faceTarget(aim);
+                if(aim.line==Line.OFF_AXIS)misfire(a);else cancelWindup(a);
+                return;
+            }
+            steerMount(aim);
         }
+        if(a==ENERGY && t!=energy.releaseTick)return;
         var pose=mob.firingPose();Vec3 p=mob.position().add(pose.socket(socket)),axis=pose.forward(socket);
         if(a==ENERGY){
-            if(t!=7)return;
-            if(!reaches(pose,socket,locked,true)){cancelWindup(a);return;}
+            if(boreLine(pose,socket,locked,true)!=Line.CLEAR){cancelWindup(a);return;}
             var bolt=new OutlandsChimeraEnergyBolt((ServerLevel)mob.level(),mob,p,axis,locked);
             if(mob.level().addFreshEntity(bolt)){discharged();mob.soundAt(ModSounds.ENERGY_SHOT.get(),p,.9f);}else cancelWindup(a);
             return;
         }
-        if(a==LASER && t==20){
-            if(!reaches(pose,socket,locked,false)){cancelWindup(a);return;}
+        if(a==LASER && t==laser.releaseTick){
+            Line line=boreLine(pose,socket,locked,false);
+            if(line==Line.OFF_AXIS){misfire(a);return;}
+            if(line==Line.BLOCKED){cancelWindup(a);return;}
             laserDir=axis;mob.lockBeam(axis);discharged();
         }
         if(a==LASER && laserDir!=null)axis=laserDir;

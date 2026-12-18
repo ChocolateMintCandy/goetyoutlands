@@ -9,11 +9,13 @@ import com.Polarice3.Goety.init.ModSounds;
 import com.Polarice3.Goety.utils.BlockFinder;
 import com.Polarice3.Goety.utils.MobUtil;
 import com.Polarice3.Goety.utils.WandUtil;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 final class RunicSummonSupport {
@@ -24,9 +26,11 @@ final class RunicSummonSupport {
         int remaining = spell.summonLimit();
         if (remaining <= 0) return 0;
         var countsTowardLimit = spell.summonPredicate();
+        boolean playerCast = caster instanceof Player;
         for (Entity entity : level.getAllEntities()) {
             if (entity instanceof LivingEntity living && entity instanceof IOwned owned
-                    && living.isAlive() && countsTowardLimit.test(living) && owned.getTrueOwner() == caster) {
+                    && living.isAlive() && countsTowardLimit.test(living) && owned.getTrueOwner() == caster
+                    && (!playerCast || !MainShadows.isAnyShadow(living))) {
                 if (--remaining == 0) return 0;
             }
         }

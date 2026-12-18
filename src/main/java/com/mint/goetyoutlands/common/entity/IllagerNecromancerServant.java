@@ -50,6 +50,7 @@ import java.util.function.Predicate;
 import static com.mint.goetyoutlands.Config.ILLAGER_NECROMANCER;
 
 public class IllagerNecromancerServant extends NecromancerServant {
+    private static final double FOLLOW_RANGE = 32.0D;
     private static final String STORED_ENTITY_TYPE = ModEntities.ILLAGER_NECROMANCER_SERVANT.getId().toString();
 
     private boolean fixedSummonVariant;
@@ -65,11 +66,13 @@ public class IllagerNecromancerServant extends NecromancerServant {
 
     public static AttributeSupplier.Builder setCustomAttributes() {
         return NecromancerServant.setCustomAttributes()
+                .add(Attributes.FOLLOW_RANGE, FOLLOW_RANGE)
                 .add(Attributes.MAX_HEALTH, ILLAGER_NECROMANCER.baseHealth.getDefault())
                 .add(Attributes.ATTACK_DAMAGE, ILLAGER_NECROMANCER.baseAttackDamage.getDefault());
     }
 
     private void applyCombatAttributes() {
+        MobUtil.setBaseAttributes(getAttribute(Attributes.FOLLOW_RANGE), FOLLOW_RANGE);
         MobUtil.setBaseAttributes(getAttribute(Attributes.MAX_HEALTH), ILLAGER_NECROMANCER.maxHealthForLevel(getNecroLevel()));
         MobUtil.setBaseAttributes(getAttribute(Attributes.ATTACK_DAMAGE), ILLAGER_NECROMANCER.baseAttackDamage.get());
     }

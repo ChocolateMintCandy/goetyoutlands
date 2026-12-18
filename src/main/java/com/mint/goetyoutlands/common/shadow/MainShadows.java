@@ -200,7 +200,7 @@ public final class MainShadows {
         servant.setTrueOwner(owner);
         servant.setHostile(false);
         if (actor instanceof Mob mob) {
-            mob.setCanPickUpLoot(false);
+            ShadowLineage.restrictItems(mob);
             for (EquipmentSlot slot : EQUIPMENT) mob.setDropChance(slot, 0);
         }
         CompoundTag link = new CompoundTag();
@@ -403,7 +403,15 @@ public final class MainShadows {
 
     @SubscribeEvent(priority = EventPriority.MONITOR)
     public static void death(LivingDeathEvent event) {
-        if (!event.isCanceled() && event.getEntity().level() instanceof ServerLevel level) died(level, event.getEntity());
+        LivingEntity dead = event.getEntity();
+        if (event.isCanceled() || !(dead.level() instanceof ServerLevel level)) return;
+        if (dead instanceof ServerPlayer owner) {
+            // Remove projections before Goety chooses a servant to hold the player's death drops.
+            clear(owner);
+            ShadowCombatState.leaveCombat(owner);
+        } else {
+            died(level, dead);
+        }
     }
     @SubscribeEvent public static void removed(EntityLeaveLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof LivingEntity living

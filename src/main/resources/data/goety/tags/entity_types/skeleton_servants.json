@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "goety_outlands:illager_necromancer_servant",
+    { "id": "goety_outlands:archmage_necromancer_servant", "required": false }
+  ]
+}
