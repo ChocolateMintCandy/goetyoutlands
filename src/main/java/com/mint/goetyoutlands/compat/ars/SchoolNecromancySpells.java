@@ -43,6 +43,7 @@ import com.hollingsworth.arsnouveau.common.spell.effect.EffectHarvest;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectIntangible;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonUndead;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -204,7 +205,8 @@ public final class SchoolNecromancySpells {
         boolean recall = event.context.tag.getBoolean(RECALL);
         int limit = spell.summonLimit();
         List<LivingEntity> owned = new ArrayList<>();
-        level.getEntities(kind.entityTest, e -> e.isAlive() && e instanceof IOwned o && o.getTrueOwner() == owner,
+        level.getEntities(kind.entityTest, e -> e.isAlive() && e instanceof IOwned o && o.getTrueOwner() == owner
+                        && (recall || !MainShadows.isAnyShadow(e)),
                 owned, recall ? Integer.MAX_VALUE : limit);
         if (recall) {
             for (LivingEntity mob : owned) spell.teleportServants(owner, mob);

@@ -6,6 +6,8 @@
   "refmap": "goety_outlands.shadow.refmap.json",
   "mixins": ["ShadowSummonSourceMixin", "ShadowNecromancerMixin",
     "ShadowSummonLimitMixin", "ShadowSummonLimitMixin$Focus", "NecromancerUpgradeMixin",
+    "ShadowTrainingLimitMixin", "ShadowConstructLimitMixin", "ShadowConstructLimitMixin$StaticChecks",
+    "ShadowConstructLimitMixin$Monstrosities",
     "ShadowServantLootMixin", "ShadowServantLootMixin$Pickup", "ShadowServantLootMixin$Mining",
     "ShadowServantSupplyMixin", "ShadowServantSupplyMixin$Owner",
     "ShadowCrusherSupplyMixin", "ShadowCrusherSupplyMixin$Materials", "ShadowCrusherSupplyMixin$Delivery",

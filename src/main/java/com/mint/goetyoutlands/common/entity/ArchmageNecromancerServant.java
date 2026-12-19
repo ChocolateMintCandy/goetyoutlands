@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,6 +31,7 @@ public class ArchmageNecromancerServant extends NecromancerServant {
     private static final double FOLLOW_RANGE = 32.0D;
     private static final String ESSENCES_TAG = "RunicEssences";
     private static final String[] ATTUNEMENTS = {"water", "fire", "earth", "air"};
+    private boolean resolvingDeath;
     private int unlockedEssences;
     private boolean fixedRunicSummon;
 
@@ -75,6 +77,23 @@ public class ArchmageNecromancerServant extends NecromancerServant {
     @Override
     public int getSummonLimit(LivingEntity owner) {
         return ARCHMAGE_NECROMANCER.summonLimit.get();
+    }
+
+    @Override
+    public void soulJar() {
+        // Goety calls this before Forge can cancel death. Even saving the jar would dismount the servant.
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (dead || resolvingDeath) return;
+        resolvingDeath = true;
+        try {
+            super.die(source);
+            if (dead) NecromancerSoulJars.seal(this, ModEntities.ARCHMAGE_NECROMANCER_SERVANT_ID);
+        } finally {
+            resolvingDeath = false;
+        }
     }
 
     @Override

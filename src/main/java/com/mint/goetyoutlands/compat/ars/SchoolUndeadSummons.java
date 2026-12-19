@@ -17,6 +17,7 @@ import com.hollingsworth.arsnouveau.common.spell.augment.AugmentPierce;
 import com.hollingsworth.arsnouveau.common.spell.augment.AugmentSplit;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonUndead;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -72,7 +73,8 @@ public final class SchoolUndeadSummons {
         List<Summoned> owned = new ArrayList<>();
         // The drowned necromancer counts as skeletal but the ordinary zombie focus, not the skeleton focus, recalls it.
         level.getEntities(SERVANTS, mob -> mob.isAlive() && mob.getTrueOwner() == owner
-                        && (recall && mob instanceof DrownedNecromancer ? !bones : species.test(mob)),
+                        && (recall && mob instanceof DrownedNecromancer ? !bones : species.test(mob))
+                        && (recall || !MainShadows.isAnyShadow(mob)),
                 owned, recall ? Integer.MAX_VALUE : limit);
         if (recall) {
             for (Summoned mob : owned) spell.teleportServants(owner, mob);

@@ -43,6 +43,7 @@ import com.hollingsworth.arsnouveau.common.spell.effect.EffectLaunch;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonSteed;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonVex;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -326,7 +327,9 @@ public final class SchoolNetherSpells {
         boolean recall = event.context.tag.getBoolean(RECALL);
         int limit = spell.summonLimit();
         List<Malghast> owned = new ArrayList<>();
-        level.getEntities(GHASTS, m -> m.isAlive() && m.getTrueOwner() == owner, owned, recall ? Integer.MAX_VALUE : limit);
+        level.getEntities(GHASTS, m -> m.isAlive() && m.getTrueOwner() == owner
+                        && (recall || !MainShadows.isAnyShadow(m)),
+                owned, recall ? Integer.MAX_VALUE : limit);
         if (recall) {
             for (Malghast mob : owned) spell.teleportServants(owner, mob);
             spell.commonResultHit(level, owner);
@@ -392,7 +395,9 @@ public final class SchoolNetherSpells {
         boolean recall = event.context.tag.getBoolean(RECALL);
         int limit = spell.summonLimit();
         List<BlazeServant> owned = new ArrayList<>();
-        level.getEntities(BLAZES, m -> m.isAlive() && m.getTrueOwner() == owner, owned, recall ? Integer.MAX_VALUE : limit);
+        level.getEntities(BLAZES, m -> m.isAlive() && m.getTrueOwner() == owner
+                        && (recall || !MainShadows.isAnyShadow(m)),
+                owned, recall ? Integer.MAX_VALUE : limit);
         if (recall) {
             for (BlazeServant mob : owned) spell.teleportServants(owner, mob);
             spell.commonResultHit(level, owner);
@@ -438,7 +443,9 @@ public final class SchoolNetherSpells {
 
         int limit = spell.summonLimit();
         List<BurningHoglin> owned = new ArrayList<>();
-        level.getEntities(HOGLINS, m -> m.isAlive() && m.getTrueOwner() == owner, owned, limit);
+        level.getEntities(HOGLINS, m -> m.isAlive() && m.getTrueOwner() == owner
+                        && !MainShadows.isAnyShadow(m),
+                owned, limit);
         if (limit <= 0 || owned.size() >= limit || !EffectSummonSteed.INSTANCE.canSummon(owner) || !BlockFinder.hasChunksAt(owner)) return;
 
         int desired = lead.aoe > 0 ? 2 : 1;

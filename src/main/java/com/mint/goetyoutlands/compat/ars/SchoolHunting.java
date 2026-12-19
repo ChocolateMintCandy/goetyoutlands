@@ -14,6 +14,7 @@ import com.hollingsworth.arsnouveau.api.event.EffectResolveEvent;
 import com.hollingsworth.arsnouveau.api.event.SpellCastEvent;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonWolves;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,7 +67,8 @@ public final class SchoolHunting {
 
         var species = hunt.summonPredicate(); // The same cap includes regular-wand hunters and their variants.
         List<AnimalSummon> owned = new ArrayList<>();
-        level.getEntities(ANIMALS, a -> a.isAlive() && a.getTrueOwner() == owner && species.test(a),
+        level.getEntities(ANIMALS, a -> a.isAlive() && a.getTrueOwner() == owner && species.test(a)
+                        && (recall || !MainShadows.isAnyShadow(a)),
                 owned, recall ? Integer.MAX_VALUE : limit);
         if (recall) {
             for (AnimalSummon a : owned) {

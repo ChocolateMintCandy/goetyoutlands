@@ -1,6 +1,6 @@
 {
   "type": "goety:ritual",
-  "ritual_type": "goety:convert_complete_tamed",
+  "ritual_type": "goety_outlands:convert_necromancer",
   "activation_item": { "item": "goety:necro_cape" },
   "craftType": "necroturgy",
   "entity_to_convert": {

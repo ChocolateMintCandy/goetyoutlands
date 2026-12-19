@@ -13,12 +13,16 @@ import com.Polarice3.Goety.utils.SEHelper;
 import com.Polarice3.Goety.utils.ServerParticleUtil;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.common.entity.IllagerNecromancerServant;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import com.mint.goetyoutlands.goety_outlands;
+import com.mojang.logging.LogUtils;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -40,6 +44,8 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = goety_outlands.MOD_ID)
 public final class IllagerNecromancerEvents {
@@ -103,33 +109,94 @@ public final class IllagerNecromancerEvents {
     public static void onJarRevival(PlayerInteractEvent.EntityInteract event) {
         ItemStack jar = event.getItemStack();
         if (!(jar.getItem() instanceof SoulJar)) return;
-        CompoundTag tag = jar.getTag();
-        if (tag == null) return;
-        String id = tag.getCompound("entity").getString("entity");
-        boolean archmage = ModEntities.ARCHMAGE_NECROMANCER_SERVANT_ID.equals(id);
-        if (archmage && !goety_outlands.hasArsNouveau()) {
-            finish(event, useAsOrdinaryJar(event, jar));
-            return;
-        }
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (!archmage && !ModEntities.ILLAGER_NECROMANCER_SERVANT.getId().toString().equals(id)) return;
-        Entity target = event.getTarget();
-        if (!isRegularRevivalTarget(target)) return;
-        Player player = event.getEntity();
-        // Cancel before SoulJar.interactLivingEntity can run on a servant not owned under Goety's wand rule.
-        if (!isOwnedByWandRule(target, player)) {
-            finish(event, InteractionResult.FAIL);
-            return;
-        }
-        if (!(SoulJar.getSummon(jar, level) instanceof NecromancerServant servant) || servant.getTrueOwner() != player) return;
+        CompoundTag saved = jar.getTagElement("entity");
+        if (saved == null) return;
+        String id = saved.getString("entity");
+        String savedId = saved.getString("id");
+        boolean archmage = ModEntities.ARCHMAGE_NECROMANCER_SERVANT_ID.equals(id)
+                || ModEntities.ARCHMAGE_NECROMANCER_SERVANT_ID.equals(savedId);
+        String illagerId = ModEntities.ILLAGER_NECROMANCER_SERVANT.getId().toString();
+        if (!archmage && !illagerId.equals(id) && !illagerId.equals(savedId)) return;
 
-        // SoulJar hard-codes the ordinary necromancer's cap; only replace its stored Outlands revival branch.
-        finish(event, InteractionResult.FAIL);
-        if (!RitualRequirements.canSummon(level, player, servant.getType())) return;
+        // Goety uses "entity" to load the soul, but variant flags can redirect its sacrifice to another species.
+        boolean conflictingType = (saved.contains("id") && !id.equals(savedId))
+                || SoulJar.isCairn(jar) || SoulJar.isMossy(jar) || SoulJar.isDrowned(jar) || SoulJar.isWither(jar);
+        boolean missingArs = archmage && !goety_outlands.hasArsNouveau();
+        Entity target = event.getTarget();
+        if (!missingArs && !conflictingType && !isRegularRevivalTarget(target)) {
+            // Goety spends the jar before checking the rank. Leave leads and useful feedings to the normal interaction.
+            if (target instanceof NecromancerServant servant && servant.isAlive() && servant.getNecroLevel() >= 2
+                    && servant.getHealth() >= servant.getMaxHealth() && id.equals(EntityType.getKey(servant.getType()).toString())
+                    && servant.getLeashHolder() != event.getEntity() && servant.getTrueOwner() == event.getEntity()) {
+                finish(event, event.getLevel().isClientSide ? InteractionResult.CONSUME : InteractionResult.FAIL);
+            }
+            return;
+        }
+
+        // A rejected revival must never fall through to Goety's ordinary jar or a second hand on the client.
+        finish(event, event.getLevel().isClientSide ? InteractionResult.CONSUME : InteractionResult.FAIL);
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        Player player = event.getEntity();
+        if (missingArs) {
+            player.displayClientMessage(Component.translatable("item.goety_outlands.soul_jar.requires_ars"), true);
+            return;
+        }
+        if (conflictingType || (archmage && !ModEntities.ARCHMAGE_NECROMANCER_SERVANT.isPresent())
+                || !saved.hasUUID("UUID") || !saved.hasUUID("Owner")) {
+            revivalFailed(player);
+            return;
+        }
+        if (!(target instanceof LivingEntity) || target instanceof Player || !target.isAlive() || target.level() != level
+                || level.getEntity(target.getUUID()) != target || MainShadows.isAnyShadow(target) || !isOwnedByWandRule(target, player)) {
+            player.displayClientMessage(Component.translatable("item.goety_outlands.soul_jar.invalid_target"), true);
+            return;
+        }
+        if (!player.getUUID().equals(saved.getUUID("Owner"))) {
+            player.displayClientMessage(Component.translatable("item.goety_outlands.soul_jar.not_owner"), true);
+            return;
+        }
+        UUID original = saved.getUUID("UUID");
+        for (ServerLevel dimension : level.getServer().getAllLevels()) {
+            if (dimension.getEntity(original) != null) {
+                player.displayClientMessage(Component.translatable("item.goety_outlands.soul_jar.already_present"), true);
+                return;
+            }
+        }
+
+        Entity restored;
+        try {
+            // Entity.load can retain references to nested tags. Never expose the original jar to a failed attempt.
+            restored = SoulJar.getSummon(jar.copy(), level);
+        } catch (RuntimeException ex) {
+            LogUtils.getLogger().warn("Could not read necromancer {} from soul jar", original, ex);
+            revivalFailed(player);
+            return;
+        }
+        EntityType<?> expected = archmage ? ModEntities.ARCHMAGE_NECROMANCER_SERVANT.get() : ModEntities.ILLAGER_NECROMANCER_SERVANT.get();
+        if (!(restored instanceof NecromancerServant servant) || servant.getType() != expected
+                || !original.equals(servant.getUUID()) || servant.getTrueOwner() != player || MainShadows.isAnyShadow(servant)) {
+            revivalFailed(player);
+            return;
+        }
+        if (!RitualRequirements.canSummon(level, player, expected)) return;
         servant.setHealth(servant.getMaxHealth());
         servant.setPos(target.position());
+        if (!hasRevivalSpace(level, target, servant)) {
+            player.displayClientMessage(Component.translatable("item.goety_outlands.soul_jar.no_space"), true);
+            return;
+        }
         servant.lookAt(EntityAnchorArgument.Anchor.EYES, player.position());
-        if (!level.addFreshEntity(servant)) return;
+        if (!servant.isAlive() || !level.addFreshEntity(servant) || servant.isRemoved()) {
+            revivalFailed(player);
+            return;
+        }
+
+        target.discard();
+        MainShadows.forgetOriginal(level, target.getUUID());
+        SEHelper.addCooldown(player, jar.getItem(), 100);
+        if (!player.getAbilities().instabuild) jar.shrink(1);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        player.swing(event.getHand());
         servant.spawnAnim();
         for (int i = 0; i < 8; ++i) {
             ServerParticleUtil.addParticlesAroundSelf(level, ParticleTypes.SCULK_SOUL, servant);
@@ -137,11 +204,22 @@ public final class IllagerNecromancerEvents {
         }
         servant.playSound(SoundEvents.GENERIC_EXPLODE, 1.0F, 0.5F);
         servant.playSound(ModSounds.NECROMANCER_LAUGH.get(), 2.0F, 0.5F);
-        target.discard();
-        player.swing(event.getHand());
-        SEHelper.addCooldown(player, jar.getItem(), 100);
-        if (!player.getAbilities().instabuild) jar.shrink(1);
-        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    private static boolean hasRevivalSpace(ServerLevel level, Entity target, NecromancerServant servant) {
+        // Test the restored rank's full box, not the smaller sacrifice. WorldBorder.isWithinBounds only tests overlap.
+        var box = servant.getBoundingBox();
+        var border = level.getWorldBorder();
+        return box.minY >= level.getMinBuildHeight() && box.maxY <= level.getMaxBuildHeight()
+                && box.minX >= border.getMinX() && box.maxX <= border.getMaxX()
+                && box.minZ >= border.getMinZ() && box.maxZ <= border.getMaxZ()
+                && level.hasChunksAt(Mth.floor(box.minX), Mth.floor(box.minZ),
+                        Mth.floor(Math.nextDown(box.maxX)), Mth.floor(Math.nextDown(box.maxZ)))
+                && level.noCollision(target, box);
+    }
+
+    private static void revivalFailed(Player player) {
+        player.displayClientMessage(Component.translatable("item.goety_outlands.soul_jar.failed"), true);
     }
 
     private static boolean isRegularRevivalTarget(Entity target) {
@@ -152,20 +230,6 @@ public final class IllagerNecromancerEvents {
         if (!(target instanceof IOwned owned)) return true;
         LivingEntity owner = owned.getTrueOwner();
         return owner == player || (owner instanceof IOwned parent && parent.getTrueOwner() == player);
-    }
-
-    private static InteractionResult useAsOrdinaryJar(PlayerInteractEvent.EntityInteract event, ItemStack legacyJar) {
-        if (!(event.getTarget() instanceof LivingEntity target) || !isRegularRevivalTarget(target)) return InteractionResult.FAIL;
-        if (event.getLevel().isClientSide) return InteractionResult.CONSUME;
-
-        Player player = event.getEntity();
-        if (!isOwnedByWandRule(target, player)) return InteractionResult.FAIL;
-        ItemStack plainJar = new ItemStack(legacyJar.getItem());
-        plainJar.interactLivingEntity(player, target, event.getHand());
-        // Goety returns PASS even on success; it consumes the plain jar only after the servant spawns.
-        if (!plainJar.isEmpty()) return InteractionResult.FAIL;
-        if (!player.getAbilities().instabuild) legacyJar.shrink(1);
-        return InteractionResult.SUCCESS;
     }
 
     private static void finish(PlayerInteractEvent event, InteractionResult result) {

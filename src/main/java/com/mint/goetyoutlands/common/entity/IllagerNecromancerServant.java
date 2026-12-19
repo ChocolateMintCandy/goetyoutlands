@@ -11,34 +11,27 @@ import com.Polarice3.Goety.common.entities.ally.undead.zombie.ZombieRoyalGuardSe
 import com.Polarice3.Goety.common.entities.ally.undead.zombie.ZombieVillagerServant;
 import com.Polarice3.Goety.common.entities.projectiles.ViciousTooth;
 import com.Polarice3.Goety.common.items.ModItems;
-import com.Polarice3.Goety.common.items.revive.SoulJar;
 import com.Polarice3.Goety.common.magic.ModSpells;
 import com.Polarice3.Goety.common.magic.SpellStat;
-import com.Polarice3.Goety.config.ItemConfig;
-import com.Polarice3.Goety.config.MobsConfig;
 import com.Polarice3.Goety.init.ModSounds;
-import com.Polarice3.Goety.utils.MathHelper;
 import com.Polarice3.Goety.utils.MobUtil;
-import com.Polarice3.Goety.utils.SEHelper;
 import com.Polarice3.Goety.utils.SoundUtil;
 import com.Polarice3.Goety.utils.WandUtil;
 import com.mint.goetyoutlands.Register.ModEntities;
 import com.mint.goetyoutlands.common.entity.projectile.OminousSoulBolt;
-import com.mint.goetyoutlands.common.shadow.MainShadows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -53,6 +46,7 @@ public class IllagerNecromancerServant extends NecromancerServant {
     private static final double FOLLOW_RANGE = 32.0D;
     private static final String STORED_ENTITY_TYPE = ModEntities.ILLAGER_NECROMANCER_SERVANT.getId().toString();
 
+    private boolean resolvingDeath;
     private boolean fixedSummonVariant;
     private long nextTeethCastTime;
 
@@ -116,32 +110,18 @@ public class IllagerNecromancerServant extends NecromancerServant {
 
     @Override
     public void soulJar() {
-        if (level().isClientSide || MainShadows.isAnyShadow(this) || !MobsConfig.NecromancerSoulJar.get()
-                || !(getTrueOwner() instanceof Player owner)) return;
+        // Goety calls this before Forge can cancel death. Even saving the jar would dismount the servant.
+    }
 
-        Inventory inventory = owner.getInventory();
-        for (ItemStack empty : inventory.items) {
-            if (!empty.is(ModItems.EMPTY_SOUL_JAR.get())) continue;
-            ItemStack filled = new ItemStack(ModItems.SOUL_JAR.get());
-            SoulJar.setOwnerName(owner, filled);
-            SoulJar.setSummon(this, filled);
-            CompoundTag saved = filled.getTagElement("entity");
-            if (saved == null || !saved.hasUUID("UUID") || !getUUID().equals(saved.getUUID("UUID"))) return;
-
-            if (!owner.isCreative()) empty.shrink(1);
-            // Filled soul jars do not stack. Inventory.add would silently discard one in a full creative inventory.
-            boolean delivered = inventory.getFreeSlot() >= 0 && inventory.add(filled.copy());
-            if (!delivered) {
-                ItemEntity drop = owner.drop(filled, false, true);
-                delivered = drop != null && (drop.isAddedToWorld()
-                        || (owner.captureDrops() != null && owner.captureDrops().contains(drop)));
-            }
-            if (delivered) {
-                SEHelper.addSpecificCooldown(owner, filled, MathHelper.secondsToTicks(ItemConfig.ReviveSecondsCool.get()));
-            } else if (!owner.isCreative()) {
-                empty.grow(1);
-            }
-            return;
+    @Override
+    public void die(DamageSource source) {
+        if (dead || resolvingDeath) return;
+        resolvingDeath = true;
+        try {
+            super.die(source);
+            if (dead) NecromancerSoulJars.seal(this, STORED_ENTITY_TYPE);
+        } finally {
+            resolvingDeath = false;
         }
     }
 

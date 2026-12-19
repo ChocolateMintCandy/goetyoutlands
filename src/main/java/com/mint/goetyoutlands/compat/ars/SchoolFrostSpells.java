@@ -32,6 +32,7 @@ import com.hollingsworth.arsnouveau.common.spell.effect.EffectGravity;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectInfuse;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodTouch;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -318,7 +319,9 @@ public final class SchoolFrostSpells {
         boolean recall = event.context.tag.getBoolean(FROSTBORN_RECALL);
         int limit = spell.summonLimit();
         List<IceGolem> owned = new ArrayList<>();
-        level.getEntities(ICE_GOLEMS, g -> g.isAlive() && g.getTrueOwner() == owner, owned, recall ? Integer.MAX_VALUE : limit);
+        level.getEntities(ICE_GOLEMS, g -> g.isAlive() && g.getTrueOwner() == owner
+                        && (recall || !MainShadows.isAnyShadow(g)),
+                owned, recall ? Integer.MAX_VALUE : limit);
         if (recall) {
             for (IceGolem golem : owned) spell.teleportServants(owner, golem);
             spell.commonResultHit(level, owner);

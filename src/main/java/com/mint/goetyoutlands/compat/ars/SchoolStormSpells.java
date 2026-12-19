@@ -46,6 +46,7 @@ import com.hollingsworth.arsnouveau.common.spell.effect.EffectLinger;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSenseMagic;
 import com.hollingsworth.arsnouveau.common.spell.effect.EffectSummonVex;
 import com.hollingsworth.arsnouveau.common.spell.method.MethodSelf;
+import com.mint.goetyoutlands.common.shadow.MainShadows;
 import com.mint.goetyoutlands.goety_outlands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -410,7 +411,9 @@ public final class SchoolStormSpells {
         boolean recall = event.context.tag.getBoolean(SPRITE_RECALL);
         int limit = spell.summonLimit();
         List<SpriteMob> owned = new ArrayList<>();
-        level.getEntities(SPRITES, s -> s.isAlive() && s.getTrueOwner() == owner, owned, recall ? Integer.MAX_VALUE : limit);
+        level.getEntities(SPRITES, s -> s.isAlive() && s.getTrueOwner() == owner
+                        && (recall || !MainShadows.isAnyShadow(s)),
+                owned, recall ? Integer.MAX_VALUE : limit);
         if (recall) {
             for (SpriteMob mob : owned) spell.teleportServants(owner, mob);
             spell.commonResultHit(level, owner);
